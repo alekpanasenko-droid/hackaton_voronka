@@ -112,6 +112,28 @@ function RoleBenefits({ role }) {
   </section>;
 }
 
+const processWave = `M0 36 ${Array(8).fill('q18.75 -50 37.5 0t37.5 0').join(' ')}`;
+
+function PilotProcess() {
+  return <section className="pilot-process" id="pilot-process" aria-labelledby="pilot-process-title">
+    <div className="pilot-process-inner">
+      <h2 id="pilot-process-title">Как проходит пилот</h2>
+      <div className="pilot-process-timeline">
+        <div className="pilot-process-rail" aria-hidden="true">
+          <svg className="pilot-process-wave" viewBox="0 0 600 72" preserveAspectRatio="none" focusable="false">
+            <path d={processWave} vectorEffect="non-scaling-stroke" />
+          </svg>
+        </div>
+        <ol>
+          {['Согласовали условия', 'Проверили результат', 'Приняли работу'].map((step, index) =>
+            <li key={step}><span className="pilot-process-marker" aria-hidden="true">{index + 1}</span>{step}</li>
+          )}
+        </ol>
+      </div>
+    </div>
+  </section>;
+}
+
 function Landing({ register, lastRole }) {
   const [index, setIndex] = useState(() => Math.max(0, roles.findIndex(({ id }) => id === lastRole)));
   const [instant, setInstant] = useState(false);
@@ -175,14 +197,7 @@ function Landing({ register, lastRole }) {
       </div>
     </div>
     <RoleBenefits role={role} />
-    <div className="pilot-process" id="pilot-process">
-      <section className="pilot-frame" aria-labelledby="pilot-process-title">
-        <h2 id="pilot-process-title">Как проходит пилот</h2>
-        <ol>
-          {['Согласовали условия', 'Проверили результат', 'Приняли работу'].map((step) => <li key={step}>{step}</li>)}
-        </ol>
-      </section>
-    </div>
+    <PilotProcess />
     <footer className="pilot-footer pilot-frame"><span>Демонстрационный прототип</span></footer>
   </main>;
 }
