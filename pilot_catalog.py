@@ -15,7 +15,7 @@ CATALOG = {
     "demo-qa": {
         "business_fit": "Найдёт сбои на небольшой выборке и покажет, где клиент не может продолжить.",
         "name": "Лера Соколова", "role": "Тестировщик", "level": "Джун",
-        "skills": [QA, WEB], "budget": 12000, "days": 3,
+        "skills": [QA, WEB], "budget": 114000, "days": 3,
         "approach": "Проверю контрольные переходы и соберу таблицу ответов и шагов воспроизведения.",
         "evidence": [checked_case("Контрольная выборка переходов", [QA, WEB],
                                  "Нашла все ошибочные ответы и рассчитала долю сбоев.", SKILL_CHECK)],
@@ -23,7 +23,7 @@ CATALOG = {
     "demo-analyst": {
         "business_fit": "Сверит отчёт с исходными записями и покажет, из чего складывается итоговый показатель.",
         "name": "Анна Белова", "role": "Аналитик", "level": "Джун",
-        "skills": [ANALYTICS, DATA], "budget": 15000, "days": 4,
+        "skills": [ANALYTICS, DATA], "budget": 150000, "days": 4,
         "approach": "Сверю исходную выборку, соберу таблицу наблюдений и пересчитаю показатель.",
         "evidence": [checked_case("Сверка событий со строками выгрузки", [ANALYTICS, DATA],
                                  "Воспроизвела расчёт воронки по независимой выборке.", SKILL_CHECK),
@@ -33,7 +33,7 @@ CATALOG = {
     "demo-automation": {
         "business_fit": "Заменит повторяющуюся ручную сверку автоматической проверкой и приложит инструкцию для команды.",
         "name": "Илья Миронов", "role": "Разработчик", "level": "Джун",
-        "skills": [WEB, DATA, AUTOMATION], "budget": 17000, "days": 4,
+        "skills": [WEB, DATA, AUTOMATION], "budget": 168000, "days": 4,
         "approach": "Соберу повторяемую проверку для тестовой выборки и приложу инструкцию запуска.",
         "evidence": [checked_case("Автоматизация проверки CSV", [DATA, WEB, AUTOMATION],
                                  "Нашёл пропуски на отдельной выгрузке с помощью Python.", SKILL_CHECK),
@@ -45,7 +45,7 @@ CATALOG = {
     "demo-studio": {
         "business_fit": "Поможет определить, где теряются клиенты, и сравнит результат до и после исправления.",
         "name": "Студия «Порог»", "role": "Команда пилотных внедрений", "level": "Команда",
-        "skills": [QA, ANALYTICS, WEB, DATA, AUTOMATION], "budget": 34000, "days": 6,
+        "skills": [QA, ANALYTICS, WEB, DATA, AUTOMATION], "budget": 326000, "days": 6,
         "approach": "Зафиксируем исходную метрику, предложим исправление и проверим его на контрольной выборке.",
         "evidence": [
             checked_case("Потери при переходе из каталога", [QA, ANALYTICS, WEB],
@@ -59,7 +59,7 @@ CATALOG = {
     "demo-specialist": {
         "business_fit": "Поможет найти шаг, на котором клиенты не могут продолжить, и проверит результат исправления.",
         "name": "Михаил Громов", "role": "Инженер QA и аналитики", "level": "Специалист",
-        "skills": [QA, ANALYTICS, WEB, DATA], "budget": 26000, "days": 5,
+        "skills": [QA, ANALYTICS, WEB, DATA], "budget": 256000, "days": 5,
         "approach": "Сопоставлю события с ответами сервера, локализую сбой и покажу сравнение до и после.",
         "evidence": [checked_case("Проверка внешних переходов", [QA, WEB, ANALYTICS, DATA],
                                  "Проверил ответы сервера и нашёл расхождения в событиях воронки.",
@@ -71,7 +71,7 @@ CATALOG = {
     "demo-logistics-dispatch": {
         "business_fit": "Соберёт для диспетчера список опозданий, чтобы ему не приходилось вручную сверять каждый рейс.",
         "name": "Павел Крылов", "role": "Инженер автоматизации", "level": "Специалист",
-        "skills": [DATA, AUTOMATION], "budget": 22000, "days": 5,
+        "skills": [DATA, AUTOMATION], "budget": 212000, "days": 5,
         "approach": "Сопоставлю плановые окна доставки с GPS-отметками и соберу сводку для диспетчера.",
         "evidence": [
             checked_case("Логистика · Отклонения от графика развоза", [DATA, AUTOMATION],
@@ -84,7 +84,7 @@ CATALOG = {
     "demo-logistics-fleet": {
         "business_fit": "Покажет, какие машины задерживаются на маршруте или у склада и сколько времени теряет смена.",
         "name": "Марина Лебедева", "role": "Инженер автоматизации", "level": "Специалист",
-        "skills": [DATA, AUTOMATION], "budget": 22000, "days": 5,
+        "skills": [DATA, AUTOMATION], "budget": 212000, "days": 5,
         "approach": "Свяжу путевые листы с отметками прибытия и выделю задержки по машинам и сменам.",
         "evidence": [
             checked_case("Логистика · Опоздания курьеров на точки", [DATA, AUTOMATION],
@@ -100,7 +100,7 @@ CATALOG = {
     "demo-retail-stock": {
         "business_fit": "Покажет, каких товаров скоро не хватит на полках и сколько заказать для каждого магазина.",
         "name": "Ольга Орлова", "role": "Инженер автоматизации", "level": "Специалист",
-        "skills": [DATA, AUTOMATION], "budget": 22000, "days": 5,
+        "skills": [DATA, AUTOMATION], "budget": 212000, "days": 5,
         "approach": "Объединю продажи и остатки по магазинам и предложу объём пополнения полок.",
         "evidence": [
             checked_case("Розница · Дефицит ходовых товаров", [DATA, AUTOMATION],
@@ -115,7 +115,7 @@ CATALOG = {
     "demo-retail-demand": {
         "business_fit": "Поможет распределить товар между магазинами с учётом того, где его покупают быстрее.",
         "name": "Денис Котов", "role": "Инженер автоматизации", "level": "Специалист",
-        "skills": [DATA, AUTOMATION], "budget": 22000, "days": 5,
+        "skills": [DATA, AUTOMATION], "budget": 212000, "days": 5,
         "approach": "Оценю спрос для каждой торговой точки и учту срок подвоза и наличие товара.",
         "evidence": [
             checked_case("Розница · Прогноз оборачиваемости ассортимента", [DATA, AUTOMATION],
@@ -130,7 +130,7 @@ CATALOG = {
     "demo-manufacturing-downtime": {
         "business_fit": "Покажет, какие остановки съедают время смены и с каких причин стоит начать.",
         "name": "Роман Белов", "role": "Инженер автоматизации", "level": "Специалист",
-        "skills": [DATA, AUTOMATION], "budget": 22000, "days": 5,
+        "skills": [DATA, AUTOMATION], "budget": 212000, "days": 5,
         "approach": "Сопоставлю сигналы оборудования с журналом смен и посчитаю потери времени по станкам.",
         "evidence": [
             checked_case("Производство · Простои фасовочной линии", [DATA, AUTOMATION],
@@ -144,7 +144,7 @@ CATALOG = {
     "demo-manufacturing-maintenance": {
         "business_fit": "Поможет найти повторяющиеся поломки и понять, какие машины чаще требуют ремонта.",
         "name": "Вера Зайцева", "role": "Инженер автоматизации", "level": "Специалист",
-        "skills": [DATA, AUTOMATION], "budget": 22000, "days": 5,
+        "skills": [DATA, AUTOMATION], "budget": 212000, "days": 5,
         "approach": "Свяжу телеметрию станков с нарядами ремонтников и найду повторяющиеся отказы.",
         "evidence": [
             checked_case("Производство · Карта отказов упаковочных машин", [DATA, AUTOMATION],
@@ -160,7 +160,7 @@ CATALOG = {
     },
     "demo-voice-appointments": {
         "name": "Алина Власова", "role": "Специалист по голосовым помощникам", "level": "Специалист",
-        "skills": [VOICE, AUTOMATION, DATA], "budget": 28000, "days": 5,
+        "skills": [VOICE, AUTOMATION, DATA], "budget": 272000, "days": 5,
         "approach": "Начну с коротких напоминаний, сохраню ответы в карточке клиента и передам исключения оператору.",
         "business_fit": "Уже запускала автоматические напоминания. Поможет проверить, сколько клиентов подтверждают визит и какие разговоры по-прежнему требуют оператора.",
         "evidence": [
@@ -176,7 +176,7 @@ CATALOG = {
     },
     "demo-voice-contact-center": {
         "name": "Команда «Линия связи»", "role": "Команда автоматизации колл-центров", "level": "Команда",
-        "skills": [VOICE, AUTOMATION, DATA], "budget": 36000, "days": 7,
+        "skills": [VOICE, AUTOMATION, DATA], "budget": 352000, "days": 7,
         "approach": "Подключим голосового бота к списку контактов, согласуем варианты ответов и проверим передачу звонков сотруднику.",
         "business_fit": "У команды есть опыт обзвона по списку клиентов. Она проверит, что ответы не теряются, а сложные случаи вовремя переходят сотруднику.",
         "evidence": [
@@ -196,7 +196,7 @@ CATALOG = {
     },
     "demo-voice-capacity": {
         "name": "Константин Рябов", "role": "Аналитик работы колл-центра", "level": "Специалист",
-        "skills": [VOICE, DATA, AUTOMATION], "budget": 25000, "days": 5,
+        "skills": [VOICE, DATA, AUTOMATION], "budget": 246000, "days": 5,
         "approach": "Замерю длительность разговоров, повторных звонков и передачи оператору. Посчитаю нагрузку по часам и полную стоимость.",
         "business_fit": "Сможет по результатам пилота оценить, сколько работы останется у операторов в часы пик и во сколько обойдётся весь процесс за год.",
         "evidence": [

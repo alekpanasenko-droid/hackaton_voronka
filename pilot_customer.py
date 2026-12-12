@@ -37,6 +37,7 @@ CUSTOMER_PAGES = (
     ("invitations", "Приглашения"), ("pilots", "Пилоты"),
 )
 EXECUTORS_PAGE = ("executors", "Исполнители")
+MAX_MATCH_BUDGET = 1_000_000
 
 
 def registration(view):
@@ -208,15 +209,16 @@ def proposals(view):
         st.info("Сначала сформируйте черновик ТЗ в AI-диагносте.")
         return
     filters = task.get("filters", {})
+    selected_budget = filters.get("budget", MAX_MATCH_BUDGET)
     frozen = bool(data["offers"])
     if not frozen and "matches" not in task:
-        save_matches(view, filters.get("required", []), filters.get("budget", 40000), filters.get("days", 7))
+        save_matches(view, filters.get("required", []), selected_budget, filters.get("days", 7))
         return
     if not frozen:
         with st.expander("Фильтры исполнителей"), st.form("match-filters"):
             required = st.multiselect("Обязательные навыки", list(SKILLS),
                                       default=filters.get("required", []))
-            budget = st.number_input("Бюджет работ, ₽", 1, 1_000_000, filters.get("budget", 40000), step=1000)
+            budget = st.number_input("Бюджет работ, ₽", 1, MAX_MATCH_BUDGET, selected_budget, step=1000)
             days = st.number_input("Максимальный срок, дней", 1, 365, filters.get("days", 7))
             if st.form_submit_button("Найти исполнителей", type="primary"):
                 save_matches(view, required, budget, days, "Список исполнителей обновлён.")
