@@ -6,24 +6,12 @@ const referenceMarkup = { __html: markup };
 function initialize(root, send, initialData) {
   const data = initialData;
   const $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
-  const RM = matchMedia("(prefers-reduced-motion:reduce)").matches, fmt = (n) => Math.round(n).toLocaleString("ru-RU") + " \u20BD";
-  const N = { c: "\u0417\u0430\u043A\u0430\u0437\u0447\u0438\u043A", p: "\u041F\u043E\u0434\u0440\u044F\u0434\u0447\u0438\u043A", m: "\u041D\u0430\u0441\u0442\u0430\u0432\u043D\u0438\u043A" }, GC = { c: "#0A84FF", p: "#BF5AF2", m: "#30C8BE" };
-  function tw(a, b, ms, fn) {
-    if (RM) {
-      fn(b);
-      return;
-    }
-    const t0 = performance.now();
-    (function s(t) {
-      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
-      fn(a + (b - a) * e);
-      if (k < 1) requestAnimationFrame(s);
-    })(t0);
-  }
+  const RM = matchMedia("(prefers-reduced-motion:reduce)").matches, fmt = (n) => Math.round(n).toLocaleString("ru-RU") + " ₽";
+  const N = { c: "Заказчик", p: "Подрядчик", m: "Наставник" }, GC = { c: "#0A84FF", p: "#BF5AF2", m: "#30C8BE" };
   const R = {
-    c: { t: "\u041E\u043F\u0438\u0448\u0438\u0442\u0435 \u0431\u043E\u043B\u044C, \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u0435 \u0437\u0430\u0434\u0430\u0447\u0443", d: "\u0414\u0438\u0430\u0433\u043D\u043E\u0441\u0442 \u0443\u0442\u043E\u0447\u043D\u0438\u0442 \u043C\u0435\u0442\u0440\u0438\u043A\u0443 \u0438 \u0434\u0430\u043D\u043D\u044B\u0435, \u0441\u043E\u0431\u0435\u0440\u0451\u0442 \u0422\u0417 \u0438 \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0438\u0442 \u0434\u043E \u0442\u0440\u0451\u0445 \u0438\u0441\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u0435\u0439.", r: [["\u041C\u0435\u0442\u0440\u0438\u043A\u0430 \u0441\u0435\u0439\u0447\u0430\u0441", "42% \u0432\u0440\u0443\u0447\u043D\u0443\u044E"], ["\u0426\u0435\u043B\u044C", "\u0434\u043E 20%"], ["\u041A\u0430\u043D\u0434\u0438\u0434\u0430\u0442\u043E\u0432", "3, \u043E\u0434\u0438\u043D \u0434\u0436\u0443\u043D"], ["\u0420\u0435\u0437\u0435\u0440\u0432", "120 000 \u20BD"]], p: ["\u0414\u0435\u043D\u044C\u0433\u0438 \u0441\u043F\u0438\u0441\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u043F\u043E\u0441\u043B\u0435 \u043F\u0440\u0438\u0451\u043C\u043A\u0438", "\u041F\u0438\u043B\u043E\u0442 \u043D\u0430 \u0447\u0430\u0441\u0442\u0438 \u0437\u0430\u0434\u0430\u0447\u0438: \u0440\u0438\u0441\u043A \u043C\u0435\u043D\u044C\u0448\u0435"], a: "\u0421\u043E\u0431\u0440\u0430\u0442\u044C \u0437\u0430\u0434\u0430\u0447\u0443", to: "#diag" },
-    p: { t: "\u0414\u043E\u043A\u0430\u0436\u0438\u0442\u0435 \u043D\u0430\u0432\u044B\u043A \u043D\u0430 \u0440\u0435\u0430\u043B\u044C\u043D\u043E\u0439 \u0437\u0430\u0434\u0430\u0447\u0435", d: "\u041F\u0440\u0438\u043D\u0438\u043C\u0430\u0439\u0442\u0435 \u043F\u0440\u0438\u0433\u043B\u0430\u0448\u0435\u043D\u0438\u044F, \u0441\u0434\u0430\u0432\u0430\u0439\u0442\u0435 \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442 \u0438 \u043F\u043E\u043B\u0443\u0447\u0430\u0439\u0442\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043D\u043D\u044B\u0439 \u043A\u0435\u0439\u0441.", r: [["\u041F\u0440\u0438\u0433\u043B\u0430\u0448\u0435\u043D\u0438\u0435", "\u0410\u0432\u0442\u043E\u043E\u0442\u0432\u0435\u0442\u044B"], ["\u0421\u0440\u043E\u043A", "3 \u043D\u0435\u0434\u0435\u043B\u0438"], ["\u0421\u0443\u043C\u043C\u0430", "54 000 \u20BD"], ["\u041A\u0435\u0439\u0441", "\u043F\u043E\u0441\u043B\u0435 \u043F\u0440\u0438\u0451\u043C\u043A\u0438"]], p: ["\u041A\u043E\u043D\u043A\u0443\u0440\u0435\u043D\u0446\u0438\u044F \u0438\u0434\u0451\u0442 \u0437\u0430 \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442, \u043D\u0435 \u0437\u0430 \u0446\u0435\u043D\u0443", "\u0414\u0436\u0443\u043D\u0443 \u043D\u0443\u0436\u043D\u0430 \u043F\u043E\u0434\u0437\u0430\u0434\u0430\u0447\u0430 \u043E\u0442 \u043D\u0430\u0441\u0442\u0430\u0432\u043D\u0438\u043A\u0430"], a: "\u041F\u043E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u0441\u0434\u0435\u043B\u043A\u0443", to: "#deal" },
-    m: { t: "\u0412\u0435\u0434\u0438\u0442\u0435 \u0434\u0436\u0443\u043D\u043E\u0432 \u043A \u043F\u0435\u0440\u0432\u043E\u043C\u0443 \u043A\u0435\u0439\u0441\u0443", d: "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0430\u0439\u0442\u0435 \u0443\u0441\u043B\u043E\u0432\u0438\u044F, \u043D\u0430\u0437\u043D\u0430\u0447\u0430\u0439\u0442\u0435 \u043F\u043E\u0434\u0437\u0430\u0434\u0430\u0447\u0438 \u0438 \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u0439\u0442\u0435 \u0441\u0434\u0430\u0447\u0443 \u043F\u043E \u0447\u0435\u043A-\u043B\u0438\u0441\u0442\u0443.", r: [["\u041A\u043E\u043C\u0430\u043D\u0434\u0430", "2 \u0434\u0436\u0443\u043D\u0430"], ["\u041F\u043E\u0434\u0437\u0430\u0434\u0430\u0447\u0430", "\u0440\u0430\u0437\u043C\u0435\u0442\u043A\u0430 500"], ["\u041D\u0430 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0435", "1 \u0441\u0434\u0430\u0447\u0430"], ["\u0414\u043E\u043B\u044F", "15% \u0440\u0435\u0437\u0435\u0440\u0432\u0430"]], p: ["\u0417\u0430\u043A\u0430\u0437\u0447\u0438\u043A \u0432\u0438\u0434\u0438\u0442 \u0432\u0430\u0448\u0435 \u0437\u0430\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435", "\u0414\u043E\u043B\u044F \u0444\u0438\u043A\u0441\u0438\u0440\u0443\u0435\u0442\u0441\u044F \u0432 \u0443\u0441\u043B\u043E\u0432\u0438\u044F\u0445"], a: "\u041F\u043E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u0441\u0434\u0435\u043B\u043A\u0443", to: "#deal" }
+    c: { t: "Опишите боль, получите задачу", d: "Диагност уточнит метрику и данные, соберёт ТЗ и предложит до трёх исполнителей.", r: [["Метрика сейчас", "42% вручную"], ["Цель", "до 20%"], ["Кандидатов", "3, один джун"], ["Резерв", "120 000 ₽"]], p: ["Деньги списываются после приёмки", "Пилот на части задачи: риск меньше"], a: "Собрать задачу", to: "#diag" },
+    p: { t: "Докажите навык на реальной задаче", d: "Принимайте приглашения, сдавайте результат и получайте подтверждённый кейс.", r: [["Приглашение", "Автоответы"], ["Срок", "3 недели"], ["Сумма", "54 000 ₽"], ["Кейс", "после приёмки"]], p: ["Конкуренция идёт за результат, не за цену", "Джуну нужна подзадача от наставника"], a: "Посмотреть сделку", to: "#deal" },
+    m: { t: "Ведите джунов к первому кейсу", d: "Подтверждайте условия, назначайте подзадачи и проверяйте сдачу по чек-листу.", r: [["Команда", "2 джуна"], ["Подзадача", "разметка 500"], ["На проверке", "1 сдача"], ["Доля", "15% резерва"]], p: ["Заказчик видит ваше заключение", "Доля фиксируется в условиях"], a: "Посмотреть сделку", to: "#deal" }
   };
   let role = "c";
   function setRole(r, fc) {
@@ -41,7 +29,6 @@ function initialize(root, send, initialData) {
     $("#glow").style.setProperty("--g", GC[r]);
     $("#win").innerHTML = `<div class="sw2"><div><h2>${x.t}</h2><p>${x.d}</p><button class="pill" id="cta">${x.a}</button></div><div><ul class="lst">${x.r.map((i2) => `<li>${i2[0]}<b>${i2[1]}</b></li>`).join("")}</ul><ul class="pk">${x.p.map((i2) => `<li>${i2}</li>`).join("")}</ul></div></div>`;
     $("#cta").onclick = () => {
-      auto = false;
       send("registration", actions[r]);
     };
     rd();
@@ -59,100 +46,66 @@ function initialize(root, send, initialData) {
     }
   };
   const S = [
-    { t: "\u0421\u043E\u0433\u043B\u0430\u0441\u043E\u0432\u0430\u043D\u0438\u0435 \u0443\u0441\u043B\u043E\u0432\u0438\u0439", s: "\u0423\u0441\u043B\u043E\u0432\u0438\u044F", a: { c: "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u0435 \u0443\u0441\u043B\u043E\u0432\u0438\u044F \u0438 \u0434\u043E\u0436\u0434\u0438\u0442\u0435\u0441\u044C \u0441\u043E\u0433\u043B\u0430\u0441\u0438\u044F \u0434\u0432\u043E\u0438\u0445", p: "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435 \u0443\u0441\u043B\u043E\u0432\u0438\u044F", m: "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435 \u0443\u0441\u043B\u043E\u0432\u0438\u044F" }, n: "\u0418\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u0435 \u0443\u0441\u043B\u043E\u0432\u0438\u0439 \u0441\u0431\u0440\u0430\u0441\u044B\u0432\u0430\u0435\u0442 \u0441\u043E\u0433\u043B\u0430\u0441\u0438\u044F \u0438\u0441\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044F \u0438 \u043D\u0430\u0441\u0442\u0430\u0432\u043D\u0438\u043A\u0430." },
-    { t: "\u041E\u043F\u043B\u0430\u0442\u0430 \u0437\u0430\u0440\u0435\u0437\u0435\u0440\u0432\u0438\u0440\u043E\u0432\u0430\u043D\u0430", s: "\u0420\u0435\u0437\u0435\u0440\u0432", a: { c: "\u041C\u043E\u0436\u043D\u043E \u0432\u0435\u0440\u043D\u0443\u0442\u044C \u0440\u0435\u0437\u0435\u0440\u0432 \u0441 \u043F\u0440\u0438\u0447\u0438\u043D\u043E\u0439", p: "\u0421\u0434\u0430\u0439\u0442\u0435 \u0440\u0430\u0431\u043E\u0442\u0443", m: "\u041D\u0430\u0437\u043D\u0430\u0447\u044C\u0442\u0435 \u043F\u043E\u0434\u0437\u0430\u0434\u0430\u0447\u0443" }, n: "\u0421\u0443\u043C\u043C\u0430 \u043B\u0435\u0436\u0438\u0442 \u0443 \u043F\u043B\u043E\u0449\u0430\u0434\u043A\u0438, \u0438\u0441\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044C \u0435\u0451 \u043F\u043E\u043A\u0430 \u043D\u0435 \u043F\u043E\u043B\u0443\u0447\u0438\u043B." },
-    { t: "\u0420\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442 \u043D\u0430 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0435", s: "\u041F\u0440\u043E\u0432\u0435\u0440\u043A\u0430", a: { c: "\u0416\u0434\u0438\u0442\u0435 \u0437\u0430\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F \u043D\u0430\u0441\u0442\u0430\u0432\u043D\u0438\u043A\u0430", p: "\u0416\u0434\u0438\u0442\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438", m: "\u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u043E \u0447\u0435\u043A-\u043B\u0438\u0441\u0442\u0443" }, n: "\u041D\u0430\u0441\u0442\u0430\u0432\u043D\u0438\u043A \u0437\u0430\u043F\u043E\u043B\u043D\u044F\u0435\u0442 \u0447\u0435\u043A-\u043B\u0438\u0441\u0442 \u0438 \u043F\u0438\u0448\u0435\u0442 \u0437\u0430\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435." },
-    { t: "\u041D\u0430\u0441\u0442\u0430\u0432\u043D\u0438\u043A \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u043B", s: "\u0417\u0430\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435", a: { c: "\u041F\u0440\u0438\u043C\u0438\u0442\u0435 \u0440\u0430\u0431\u043E\u0442\u0443 \u0438\u043B\u0438 \u0432\u0435\u0440\u043D\u0438\u0442\u0435 \u043D\u0430 \u0434\u043E\u0440\u0430\u0431\u043E\u0442\u043A\u0443", p: "\u0416\u0434\u0438\u0442\u0435 \u0440\u0435\u0448\u0435\u043D\u0438\u044F \u0437\u0430\u043A\u0430\u0437\u0447\u0438\u043A\u0430", m: "\u0420\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442 \u043F\u0435\u0440\u0435\u0434\u0430\u043D" }, n: "\u0417\u0430\u043A\u0430\u0437\u0447\u0438\u043A \u0432\u0438\u0434\u0438\u0442 \u0437\u0430\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u0438 \u0432\u0435\u0440\u0441\u0438\u044E \u0441\u0434\u0430\u0447\u0438." },
-    { t: "\u0420\u0430\u0431\u043E\u0442\u0430 \u043F\u0440\u0438\u043D\u044F\u0442\u0430", s: "\u041F\u0440\u0438\u0451\u043C\u043A\u0430", a: { c: "\u0420\u0430\u0441\u043F\u0440\u0435\u0434\u0435\u043B\u0438\u0442\u0435 \u0432\u044B\u043F\u043B\u0430\u0442\u0443", p: "\u041A\u0435\u0439\u0441 \u043F\u043E\u044F\u0432\u0438\u043B\u0441\u044F \u0432 \u0432\u0430\u0448\u0435\u043C \u043F\u043E\u0440\u0442\u0444\u043E\u043B\u0438\u043E", m: "\u0416\u0434\u0438\u0442\u0435 \u0440\u0430\u0441\u043F\u0440\u0435\u0434\u0435\u043B\u0435\u043D\u0438\u044F" }, n: "\u0412 \u043F\u043E\u0440\u0442\u0444\u043E\u043B\u0438\u043E \u0438\u0441\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044F \u043E\u0434\u0438\u043D \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043D\u043D\u044B\u0439 \u043A\u0435\u0439\u0441." },
-    { t: "\u0412\u044B\u043F\u043B\u0430\u0442\u0430 \u0440\u0430\u0441\u043F\u0440\u0435\u0434\u0435\u043B\u0435\u043D\u0430", s: "\u0412\u044B\u043F\u043B\u0430\u0442\u0430", a: { c: "\u0418\u0441\u0442\u043E\u0440\u0438\u044F \u0438 \u0440\u0430\u0441\u0447\u0451\u0442 \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B", p: "\u041A\u0435\u0439\u0441 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0432 \u043F\u043E\u0440\u0442\u0444\u043E\u043B\u0438\u043E", m: "\u0414\u043E\u043B\u044F \u043F\u043E\u043B\u0443\u0447\u0435\u043D\u0430" }, n: "\u0424\u0438\u043D\u0430\u043B\u044C\u043D\u044B\u0439 \u0441\u0442\u0430\u0442\u0443\u0441 \u0441\u0434\u0435\u043B\u043A\u0438." }
+    { t: "Согласование условий", s: "Условия", a: { c: "Сохраните условия и дождитесь согласия двоих", p: "Подтвердите условия", m: "Подтвердите условия" }, n: "Изменение условий сбрасывает согласия исполнителя и наставника." },
+    { t: "Оплата зарезервирована", s: "Резерв", a: { c: "Можно вернуть резерв с причиной", p: "Сдайте работу", m: "Назначьте подзадачу" }, n: "Сумма лежит у площадки, исполнитель её пока не получил." },
+    { t: "Результат на проверке", s: "Проверка", a: { c: "Ждите заключения наставника", p: "Ждите проверки", m: "Проверьте по чек-листу" }, n: "Наставник заполняет чек-лист и пишет заключение." },
+    { t: "Наставник проверил", s: "Заключение", a: { c: "Примите работу или верните на доработку", p: "Ждите решения заказчика", m: "Результат передан" }, n: "Заказчик видит заключение и версию сдачи." },
+    { t: "Работа принята", s: "Приёмка", a: { c: "Распределите выплату", p: "Кейс появился в вашем портфолио", m: "Ждите распределения" }, n: "В портфолио исполнителя один подтверждённый кейс." },
+    { t: "Выплата распределена", s: "Выплата", a: { c: "История и расчёт остаются доступны", p: "Кейс остаётся в портфолио", m: "Доля получена" }, n: "Финальный статус сделки." }
   ];
-  const BR = { rework: { t: "\u041D\u0430 \u0434\u043E\u0440\u0430\u0431\u043E\u0442\u043A\u0435", a: { c: "\u041C\u043E\u0436\u043D\u043E \u0432\u0435\u0440\u043D\u0443\u0442\u044C \u0440\u0435\u0437\u0435\u0440\u0432", p: "\u0421\u0434\u0430\u0439\u0442\u0435 \u043D\u043E\u0432\u0443\u044E \u0432\u0435\u0440\u0441\u0438\u044E", m: "\u0423\u0442\u043E\u0447\u043D\u0438\u0442\u0435 \u043D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435" }, n: "\u0417\u0430\u043C\u0435\u0447\u0430\u043D\u0438\u0435 \u0432\u0438\u0434\u043D\u043E \u0432 \u0438\u0441\u0442\u043E\u0440\u0438\u0438 \u0441\u0434\u0430\u0447\u0438." }, refund: { t: "\u0420\u0435\u0437\u0435\u0440\u0432 \u0432\u043E\u0437\u0432\u0440\u0430\u0449\u0451\u043D", a: { c: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0439 \u043D\u0435\u0442", p: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0439 \u043D\u0435\u0442", m: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0439 \u043D\u0435\u0442" }, n: "\u0421\u0443\u043C\u043C\u0430 \u0438 \u043F\u0440\u0438\u0447\u0438\u043D\u0430 \u0432\u043E\u0437\u0432\u0440\u0430\u0442\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u044B. \u041A\u0435\u0439\u0441 \u043D\u0435 \u0441\u043E\u0437\u0434\u0430\u0451\u0442\u0441\u044F." } };
-  const NX = ["\u0417\u0430\u0440\u0435\u0437\u0435\u0440\u0432\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043E\u043F\u043B\u0430\u0442\u0443", "\u0421\u0434\u0430\u0442\u044C \u0440\u0430\u0431\u043E\u0442\u0443", "\u041F\u0435\u0440\u0435\u0434\u0430\u0442\u044C \u0437\u0430\u043A\u0430\u0437\u0447\u0438\u043A\u0443", "\u041F\u0440\u0438\u043D\u044F\u0442\u044C \u0440\u0430\u0431\u043E\u0442\u0443", "\u0420\u0430\u0441\u043F\u0440\u0435\u0434\u0435\u043B\u0438\u0442\u044C \u0432\u044B\u043F\u043B\u0430\u0442\u0443"];
-  let i = 0, br = null, cons = { c: 0, p: 0, m: 0 }, auto = true, lastKey = "", amtPrev = 0;
-  $("#sns").innerHTML = S.map((s, k) => `<button class="sn" data-k="${k}"><i></i><span>${s.s}</span></button>`).join("");
-  function rd() {
-    const st = br ? BR[br] : S[i], all = cons.c && cons.p && cons.m, B = +$("#bud").value;
-    $$(".sn").forEach((b, k) => {
-      b.classList.toggle("dn", br !== "refund" && k < i);
-      b.classList.toggle("cu", k === i && !br);
-    });
-    $("#trf").style.width = (br === "refund" ? 0 : i / 5 * 100) + "%";
-    const key = br || i;
-    if (key !== lastKey) {
-      lastKey = key;
-      const e = $("#stt");
-      e.textContent = st.t;
-      e.style.animation = "none";
-      void e.offsetWidth;
-      e.style.animation = "";
-    }
-    $("#stn").textContent = st.a[role] + ". " + st.n;
-    $("#sws").innerHTML = i === 0 && !br ? ["c", "p", "m"].map((r) => `<div class="swr"><span>${N[r]} \u0441\u043E\u0433\u043B\u0430\u0441\u0435\u043D</span><button class="tg" role="switch" aria-checked="${!!cons[r]}" aria-label="${N[r]}: \u0441\u043E\u0433\u043B\u0430\u0441\u0438\u0435" data-r="${r}"></button></div>`).join("") : "";
-    let h = "";
-    if (i < 5 && !br) h += `<button class="pill" id="adv" ${i === 0 && !all ? "disabled" : ""}>${NX[i]}</button>`;
-    if (br === "rework") h += '<button class="pill" id="adv2">\u0421\u0434\u0430\u0442\u044C \u043D\u043E\u0432\u0443\u044E \u0432\u0435\u0440\u0441\u0438\u044E</button>';
-    if ((i === 2 || i === 3) && !br) h += '<button class="pill g" id="rw">\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u043D\u0430 \u0434\u043E\u0440\u0430\u0431\u043E\u0442\u043A\u0443</button>';
-    if (i === 1 || br === "rework") h += '<button class="pill g" id="rf">\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u0440\u0435\u0437\u0435\u0440\u0432</button>';
-    h += '<button class="pill g" id="rs">\u041D\u0430\u0447\u0430\u0442\u044C \u0437\u0430\u043D\u043E\u0432\u043E</button>';
-    $("#acts").innerHTML = h;
-    const to = br === "refund" || i === 0 ? 0 : B;
-    tw(amtPrev, to, 700, (v) => $("#amt").textContent = fmt(v));
-    amtPrev = to;
-    $("#amtl").textContent = br === "refund" ? "\u0420\u0435\u0437\u0435\u0440\u0432 \u0432\u043E\u0437\u0432\u0440\u0430\u0449\u0451\u043D \u0437\u0430\u043A\u0430\u0437\u0447\u0438\u043A\u0443" : i === 0 ? "\u041E\u043F\u043B\u0430\u0442\u0430 \u0435\u0449\u0451 \u043D\u0435 \u0437\u0430\u0440\u0435\u0437\u0435\u0440\u0432\u0438\u0440\u043E\u0432\u0430\u043D\u0430" : i === 5 ? "\u0412\u044B\u043F\u043B\u0430\u0442\u0430 \u0440\u0430\u0441\u043F\u0440\u0435\u0434\u0435\u043B\u0435\u043D\u0430. \u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043D\u043D\u044B\u0439 \u043A\u0435\u0439\u0441: 1" : i === 4 ? "\u041F\u0440\u0438\u043D\u044F\u0442\u043E. \u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043D\u043D\u044B\u0439 \u043A\u0435\u0439\u0441: 1" : "\u0414\u0435\u043C\u043E-\u043E\u043F\u043B\u0430\u0442\u0430 \u0432 \u0440\u0435\u0437\u0435\u0440\u0432\u0435";
-    $$(".tg").forEach((b) => b.onclick = () => {
-      auto = false;
-      cons[b.dataset.r] ^= 1;
-      rd();
-    });
-    const on = (id, f) => {
-      const e = $(id);
-      if (e) e.onclick = () => {
-        auto = false;
-        f();
-        rd();
-      };
-    };
-    on("#adv", () => i++);
-    on("#adv2", () => {
-      br = null;
-      i = 2;
-    });
-    on("#rw", () => br = "rework");
-    on("#rf", () => br = "refund");
-    on("#rs", () => {
-      i = 0;
-      br = null;
-      cons = { c: 0, p: 0, m: 0 };
-    });
+  let stage = 0;
+  $("#sns").innerHTML = S.map((step, index) =>
+    '<button type="button" class="sn" data-k="' + index + '"><i></i><span>' + step.s + '</span></button>'
+  ).join("");
+  $("#acts").innerHTML = '<button type="button" class="pill" id="open-pilot">Открыть пилот</button>' +
+    '<button type="button" class="pill g" id="reset-preview">К началу примера</button>';
+  const pilotActions = { c: "customer-pilot", p: "contractor-pilot", m: "mentor-pilot" };
+  $("#open-pilot").onclick = () => send("registration", pilotActions[role]);
+  $("#reset-preview").onclick = () => { stage = 0; rd(); };
+
+  function allocation() {
+    const budget = Number($("#bud").value);
+    const mentorShare = Number($("#ms").value) / 100;
+    return [
+      Math.round(budget * (1 - mentorShare)),
+      Math.round(budget * mentorShare),
+      Math.round(budget * data.feePercent / 100),
+    ];
   }
-  $("#sns").onclick = (e) => {
-    const b = e.target.closest(".sn");
-    if (!b || br === "refund") return;
-    const k = +b.dataset.k;
-    if (k <= i) {
-      auto = false;
-      i = k;
-      br = null;
-      if (!k) cons = { c: 0, p: 0, m: 0 };
+
+  function rd() {
+    const step = S[stage];
+    $$(".sn").forEach((button, index) => {
+      button.classList.toggle("dn", index < stage);
+      button.classList.toggle("cu", index === stage);
+      if (index === stage) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+    $("#trf").style.width = (stage / (S.length - 1) * 100) + "%";
+    $("#stt").textContent = step.t;
+    $("#stn").textContent = step.a[role] + ". " + step.n;
+    $("#sws").innerHTML = stage === 0 ? ["c", "p", "m"].map((key) =>
+      '<div class="swr"><span>' + N[key] + ' подтверждает условия</span>' +
+      '<span class="tg" aria-hidden="true"></span></div>'
+    ).join("") : "";
+    const total = allocation().reduce((sum, amount) => sum + amount, 0);
+    $("#amt").textContent = fmt(stage === 0 ? 0 : total);
+    $("#amtl").textContent = "Пример сделки";
+  }
+
+  $("#sns").onclick = (event) => {
+    const button = event.target.closest(".sn");
+    if (button) {
+      stage = Number(button.dataset.k);
       rd();
     }
   };
-  new IntersectionObserver((e, o) => {
-    if (e[0].isIntersecting) {
-      o.disconnect();
-      if (RM) return;
-      [() => cons.c = 1, () => cons.p = 1, () => cons.m = 1, () => i = 1, () => i = 2].forEach((f, k) => setTimeout(() => {
-        if (!auto || !root.isConnected) return;
-        f();
-        rd();
-      }, 800 + k * 900));
-    }
-  }, { threshold: 0.5 }).observe($("#deal"));
+
   const CK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const Q = [["\u0427\u0442\u043E \u043E\u0442\u043D\u0438\u043C\u0430\u0435\u0442 \u0431\u043E\u043B\u044C\u0448\u0435 \u0432\u0441\u0435\u0433\u043E \u0432\u0440\u0435\u043C\u0435\u043D\u0438?", ["\u041E\u0442\u0432\u0435\u0442\u044B \u043A\u043B\u0438\u0435\u043D\u0442\u0430\u043C \u0432\u0440\u0443\u0447\u043D\u0443\u044E", "\u041E\u0448\u0438\u0431\u043A\u0438 \u0432 \u043F\u0440\u0430\u0439\u0441-\u043B\u0438\u0441\u0442\u0430\u0445", "\u0421\u0431\u043E\u0440\u043A\u0430 \u043E\u0442\u0447\u0451\u0442\u043E\u0432"]], ["\u0415\u0441\u0442\u044C \u0437\u0430\u043C\u0435\u0440 \u0441\u0435\u0439\u0447\u0430\u0441?", ["\u0414\u0430, \u0435\u0441\u0442\u044C \u0446\u0438\u0444\u0440\u044B", "\u0417\u0430\u043C\u0435\u0440\u0430 \u043D\u0435\u0442"]], ["\u041A\u0430\u043A\u0438\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B?", ["\u0412\u044B\u0433\u0440\u0443\u0437\u043A\u0430 CSV", "\u0414\u0430\u043D\u043D\u044B\u0445 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442"]]];
-  const PN = [["\u0410\u0432\u0442\u043E\u043E\u0442\u0432\u0435\u0442\u044B \u043D\u0430 \u0442\u0438\u043F\u043E\u0432\u044B\u0435 \u043E\u0431\u0440\u0430\u0449\u0435\u043D\u0438\u044F", "\u0434\u043E\u043B\u044F \u043E\u0431\u0440\u0430\u0449\u0435\u043D\u0438\u0439, \u043E\u0431\u0440\u0430\u0431\u043E\u0442\u0430\u043D\u043D\u044B\u0445 \u0432\u0440\u0443\u0447\u043D\u0443\u044E", "\u0441\u043D\u0438\u0437\u0438\u0442\u044C \u0441 42% \u0434\u043E 20%"], ["\u041F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u043F\u0440\u0430\u0439\u0441-\u043B\u0438\u0441\u0442\u043E\u0432 \u043F\u0435\u0440\u0435\u0434 \u043F\u0443\u0431\u043B\u0438\u043A\u0430\u0446\u0438\u0435\u0439", "\u0434\u043E\u043B\u044F \u043F\u043E\u0437\u0438\u0446\u0438\u0439 \u0441 \u043E\u0448\u0438\u0431\u043A\u0430\u043C\u0438", "\u0441\u043D\u0438\u0437\u0438\u0442\u044C \u0441 8% \u0434\u043E 2%"], ["\u0410\u0432\u0442\u043E\u0441\u0431\u043E\u0440\u043A\u0430 \u0435\u0436\u0435\u043D\u0435\u0434\u0435\u043B\u044C\u043D\u043E\u0433\u043E \u043E\u0442\u0447\u0451\u0442\u0430", "\u0447\u0430\u0441\u044B \u043D\u0430 \u043F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u043A\u0443 \u043E\u0442\u0447\u0451\u0442\u0430", "\u0441\u043E\u043A\u0440\u0430\u0442\u0438\u0442\u044C \u0441 6 \u0434\u043E 1 \u0447\u0430\u0441\u0430"]];
-  const CD = [["\u0414\u0430\u0440\u044C\u044F \u041D., middle", "90 000 \u20BD, 3 \u043D\u0435\u0434\u0435\u043B\u0438", "\u041F\u0440\u0430\u0432\u0438\u043B\u0430 \u0438 \u0448\u0430\u0431\u043B\u043E\u043D\u044B \u043E\u0442\u0432\u0435\u0442\u043E\u0432", 0], ["\u041A\u043E\u043C\u0430\u043D\u0434\u0430 \xAB\u0411\u0440\u0438\u0437\xBB", "120 000 \u20BD, 4 \u043D\u0435\u0434\u0435\u043B\u0438", "\u041E\u0431\u0443\u0447\u0435\u043D\u0438\u0435 \u043A\u043B\u0430\u0441\u0441\u0438\u0444\u0438\u043A\u0430\u0442\u043E\u0440\u0430", 0], ["\u0410\u0440\u0442\u0451\u043C \u041A., junior", "54 000 \u20BD, 3 \u043D\u0435\u0434\u0435\u043B\u0438", "\u041F\u043E\u0434\u0437\u0430\u0434\u0430\u0447\u0430: \u0440\u0430\u0437\u043C\u0435\u0442\u043A\u0430 500 \u043E\u0431\u0440\u0430\u0449\u0435\u043D\u0438\u0439. \u041D\u0430\u0432\u044B\u043A \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043D", 1]];
-  let sel = [0, 0, 0], inv = [0, 0, 0], pv = [];
+  const Q = [["Что отнимает больше всего времени?", ["Ответы клиентам вручную", "Ошибки в прайс-листах", "Сборка отчётов"]], ["Есть замер сейчас?", ["Да, есть цифры", "Замера нет"]], ["Какие данные доступны?", ["Выгрузка CSV", "Данных пока нет"]]];
+  const PN = [["Автоответы на типовые обращения", "доля обращений, обработанных вручную", "снизить с 42% до 20%"], ["Проверка прайс-листов перед публикацией", "доля позиций с ошибками", "снизить с 8% до 2%"], ["Автосборка еженедельного отчёта", "часы на подготовку отчёта", "сократить с 6 до 1 часа"]];
+  const CD = [["Дарья Н., middle", "90 000 ₽, 3 недели", "Правила и шаблоны ответов", 0], ["Команда \xABБриз\xBB", "120 000 ₽, 4 недели", "Обучение классификатора", 0], ["Артём К., junior", "54 000 ₽, 3 недели", "Подзадача: разметка 500 обращений. Навык подтверждён", 1]];
+  let sel = [0, 0, 0], pv = [];
   $("#qs").innerHTML = Q.map((q, g) => `<div class="q"><h3>${q[0]}</h3><ul class="lst sel">${q[1].map((t, k) => `<li style="padding:0"><button data-g="${g}" data-k="${k}" aria-pressed="${k === 0}">${t}${CK}</button></li>`).join("")}</ul></div>`).join("");
   $("#qs").onclick = (e) => {
     const b = e.target.closest("button");
@@ -163,27 +116,30 @@ function initialize(root, send, initialData) {
     bf();
   };
   function bf() {
-    const p = PN[sel[0]], v = [p[0] + ": \u043F\u0438\u043B\u043E\u0442 \u043D\u0430 \u0447\u0430\u0441\u0442\u0438 \u043F\u043E\u0442\u043E\u043A\u0430", sel[1] ? "\u041D\u0443\u0436\u0435\u043D \u0437\u0430\u043C\u0435\u0440: \u0448\u0430\u0433 \xAB\u043F\u043E\u0441\u0447\u0438\u0442\u0430\u0442\u044C \u043F\u043E\u043A\u0430\u0437\u0430\u0442\u0435\u043B\u044C \u0437\u0430 \u0434\u0432\u0435 \u043D\u0435\u0434\u0435\u043B\u0438\xBB \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D \u0432 \u043F\u043B\u0430\u043D" : p[1], p[2], sel[2] ? "\u0421\u043E\u0431\u0440\u0430\u0442\u044C \u0432\u044B\u0433\u0440\u0443\u0437\u043A\u0443: 200 \u043E\u0431\u0435\u0437\u043B\u0438\u0447\u0435\u043D\u043D\u044B\u0445 \u043F\u0440\u0438\u043C\u0435\u0440\u043E\u0432" : "\u0412\u044B\u0433\u0440\u0443\u0437\u043A\u0430 CSV, 500 \u0441\u0442\u0440\u043E\u043A", "\u041C\u0435\u0442\u0440\u0438\u043A\u0430 \u0434\u043E\u0441\u0442\u0438\u0433\u043D\u0443\u0442\u0430 \u043D\u0430 \u0442\u0435\u0441\u0442\u043E\u0432\u043E\u0439 \u0432\u044B\u0431\u043E\u0440\u043A\u0435, \u0448\u0430\u0433\u0438 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438 \u0432\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u043E\u0434\u044F\u0442\u0441\u044F", "\u0420\u0430\u0437\u043C\u0435\u0442\u043A\u0430 500 \u043E\u0431\u0440\u0430\u0449\u0435\u043D\u0438\u0439 \u043F\u043E \u0442\u0435\u043C\u0435"], T = ["\u041E\u0431\u044A\u0451\u043C \u0440\u0430\u0431\u043E\u0442", "\u0418\u0441\u0445\u043E\u0434\u043D\u0430\u044F \u043C\u0435\u0442\u0440\u0438\u043A\u0430", "\u0426\u0435\u043B\u044C", "\u0414\u0430\u043D\u043D\u044B\u0435", "\u041A\u0440\u0438\u0442\u0435\u0440\u0438\u0438 \u043F\u0440\u0438\u0451\u043C\u043A\u0438", "\u041F\u043E\u0434\u0437\u0430\u0434\u0430\u0447\u0430 \u0434\u043B\u044F \u0434\u0436\u0443\u043D\u0430"];
-    $("#brief").innerHTML = `<h3>\u0427\u0435\u0440\u043D\u043E\u0432\u0438\u043A \u0437\u0430\u0434\u0430\u0447\u0438</h3><dl>${T.map((t, k) => `<dt>${t}</dt><dd class="${pv[k] !== void 0 && pv[k] !== v[k] ? "fl" : ""}">${v[k]}</dd>`).join("")}</dl><ul class="cand">${CD.map((c, k) => `<li><span><b>${c[0]}</b>${c[3] ? '<span class="tag">\u0434\u0436\u0443\u043D</span>' : ""}</span><button class="pill ${inv[k] ? "g" : ""}" data-k="${k}" ${inv[k] ? "disabled" : ""}>${inv[k] ? "\u041F\u0440\u0438\u0433\u043B\u0430\u0448\u0451\u043D" : "\u041F\u0440\u0438\u0433\u043B\u0430\u0441\u0438\u0442\u044C"}</button><small>${c[1]}. ${c[2]}</small></li>`).join("")}</ul>`;
+    const p = PN[sel[0]], v = [p[0] + ": пилот на части потока", sel[1] ? "Нужен замер: шаг \xABпосчитать показатель за две недели\xBB добавлен в план" : p[1], p[2], sel[2] ? "Собрать выгрузку: 200 обезличенных примеров" : "Выгрузка CSV, 500 строк", "Метрика достигнута на тестовой выборке, шаги проверки воспроизводятся", "Разметка 500 обращений по теме"], T = ["Объём работ", "Исходная метрика", "Цель", "Данные", "Критерии приёмки", "Подзадача для джуна"];
+    $("#brief").innerHTML = `<h3>Пример черновика задачи</h3><dl>${T.map((t, k) => `<dt>${t}</dt><dd class="${pv[k] !== void 0 && pv[k] !== v[k] ? "fl" : ""}">${v[k]}</dd>`).join("")}</dl><ul class="cand">${CD.map((c) => `<li><span><b>${c[0]}</b>${c[3] ? '<span class="tag">джун</span>' : ""}</span><button type="button" class="pill" aria-label="К подбору исполнителей">К подбору</button><small>${c[1]}. ${c[2]}</small></li>`).join("")}</ul>`;
     pv = v;
-    $$(".cand button").forEach((b) => b.onclick = () => {
-      inv[b.dataset.k] = 1;
-      bf();
+    $$(".cand button").forEach((button) => {
+      button.onclick = () => send("registration", "matching");
     });
   }
   function pay() {
-    const B = +$("#bud").value, m = +$("#ms").value, C = 2 * Math.PI * 76, v = [B * (0.92 - m / 100), B * m / 100, B * 0.08];
+    const budget = Number($("#bud").value);
+    const mentorPercent = Number($("#ms").value);
+    const circumference = 2 * Math.PI * 76;
+    const shares = allocation();
+    const total = shares.reduce((sum, amount) => sum + amount, 0);
     let c = 0;
     [1, 2, 3].forEach((n, k) => {
-      const l = C * v[k] / B, e = $("#s" + n);
-      e.style.strokeDasharray = `${Math.max(0, l - 3)} ${C}`;
+      const l = circumference * shares[k] / total, e = $("#s" + n);
+      e.style.strokeDasharray = `${Math.max(0, l - 3)} ${circumference}`;
       e.style.strokeDashoffset = -c;
       c += l;
     });
-    $("#tot").textContent = fmt(B);
-    $("#budV").textContent = fmt(B);
-    $("#msV").textContent = m + "%";
-    $("#leg").innerHTML = [["\u041F\u043E\u0434\u0440\u044F\u0434\u0447\u0438\u043A", "#BF5AF2"], ["\u041D\u0430\u0441\u0442\u0430\u0432\u043D\u0438\u043A", "#30C8BE"], ["\u041A\u043E\u043C\u0438\u0441\u0441\u0438\u044F \u043F\u043B\u043E\u0449\u0430\u0434\u043A\u0438", "#8E8E93"]].map((l, k) => `<li style="--k:${l[1]}"><span>${l[0]}</span><b>${fmt(v[k])}</b></li>`).join("");
+    $("#tot").textContent = fmt(total);
+    $("#budV").textContent = fmt(budget);
+    $("#msV").textContent = mentorPercent + "%";
+    $("#leg").innerHTML = [["Подрядчик", "#BF5AF2"], ["Наставник", "#30C8BE"], ["Комиссия площадки", "#8E8E93"]].map((l, k) => `<li style="--k:${l[1]}"><span>${l[0]}</span><b>${fmt(shares[k])}</b></li>`).join("");
   }
   $("#bud").oninput = () => {
     pay();
@@ -198,9 +154,9 @@ function initialize(root, send, initialData) {
     }
     try {
       await navigator.clipboard.writeText(data.code);
-      message.textContent = "\u041A\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D";
+      message.textContent = "Код скопирован";
     } catch {
-      message.textContent = "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C. \u0412\u044B\u0434\u0435\u043B\u0438\u0442\u0435 \u043A\u043E\u0434 \u0432\u0440\u0443\u0447\u043D\u0443\u044E";
+      message.textContent = "Не удалось скопировать. Выделите код вручную";
     }
   };
   const open = () => {
@@ -208,7 +164,7 @@ function initialize(root, send, initialData) {
     if (code) {
       send("resume_code", code);
     } else {
-      $("#msg").textContent = "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043A\u043E\u0434 \u0437\u0430\u044F\u0432\u043A\u0438.";
+      $("#msg").textContent = "Введите код заявки.";
     }
   };
   $("#open").onclick = open;
@@ -232,6 +188,10 @@ function initialize(root, send, initialData) {
       }
     };
   });
+  $("#start-diagnostic").onclick = (event) => {
+    event.preventDefault();
+    send("registration", "diagnostic");
+  };
   function sc() {
     tk = 0;
     $("#nav").classList.toggle("sc", (scroller.scrollTop || window.scrollY) > 8);
@@ -245,6 +205,8 @@ function initialize(root, send, initialData) {
     if (!tk) tk = requestAnimationFrame(sc);
   };
   scroller.addEventListener("scroll", scroll, { passive: true });
+  $("#fee").textContent = data.feePercent + "%";
+  $("#ms").value = data.defaultMentorShare;
   bf();
   pay();
   setRole(Object.keys(actions).find((key) => actions[key] === data.lastRole) || "c");
@@ -264,6 +226,8 @@ function ReferenceLanding({ data, send }) {
       get code() {
         return latest.current.data.code;
       },
+      feePercent: current.data.feePercent,
+      defaultMentorShare: current.data.defaultMentorShare,
       lastRole: current.data.lastRole === "customer" ? "diagnostic" : current.data.lastRole
     });
   }, []);
@@ -273,7 +237,7 @@ function ReferenceLanding({ data, send }) {
     if (data.code) code.textContent = data.code;
     if (data.resumeError || data.codeIssued) {
       status.className = data.resumeError ? "msg err" : "msg";
-      status.textContent = data.resumeError || "\u041A\u043E\u0434 \u0433\u043E\u0442\u043E\u0432. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 \xAB\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434\xBB.";
+      status.textContent = data.resumeError || "Код готов. Нажмите \xABСкопировать код\xBB.";
     }
   }, [data.code, data.resumeError, data.codeIssued]);
   return <div className="pilot-reference" data-role="c" lang="ru" ref={panel} dangerouslySetInnerHTML={referenceMarkup} />;

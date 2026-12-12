@@ -5,6 +5,7 @@ import psycopg
 import streamlit as st
 
 from pilot_config import setting
+from pilot_payments import DEFAULT_MENTOR_PERCENT, PLATFORM_FEE_PERCENT
 from pilot_storage import WorkspaceStore
 from pilot_widgets import ROLE_NAMES, WorkspaceView, show_notice
 from pilot_workflows import WORKFLOWS
@@ -22,7 +23,7 @@ def storage(dsn, path):
 
 def home():
     st.session_state.pop("open_workflow", None)
-    st.session_state.pop("landing-entry", None)
+    st.session_state.pop("landing-section", None)
 
 
 def select_role():
@@ -57,6 +58,8 @@ def landing():
         key="micropilot_home",
         data={
             "lastRole": st.session_state.get("last_registration_role"),
+            "feePercent": PLATFORM_FEE_PERCENT,
+            "defaultMentorShare": DEFAULT_MENTOR_PERCENT,
             "code": st.session_state.get("workspace-code"),
             "codeIssued": st.session_state.pop("code-issued", False),
             "resumeError": st.session_state.pop("resume-error", ""),
@@ -71,7 +74,7 @@ def landing():
             store = storage(setting("MICROPILOT_DATABASE_URL"),
                             setting("MICROPILOT_SQLITE_PATH", ".micropilot/demo.sqlite3"))
             if isinstance(submitted, str) and store.load(submitted):
-                st.session_state["workspace-code"] = submitted
+                resume_workspace(submitted)
                 action = "customer"
             elif action == "issue-code":
                 st.session_state["workspace-code"] = st.session_state.get("workspace-code") or store.create()
@@ -85,13 +88,26 @@ def landing():
             st.rerun()
     if not isinstance(action, str):
         return
-    role = "customer" if action == "diagnostic" else action
+    role, section = {
+        "diagnostic": ("customer", "Задачи и ТЗ"),
+        "matching": ("customer", "Подбор"),
+        "customer-pilot": ("customer", "Пилот"),
+        "contractor-pilot": ("contractor", "Пилот"),
+        "mentor-pilot": ("mentor", "Пилот"),
+    }.get(action, (action, None))
     if role in WORKFLOWS:
-        st.session_state["landing-entry"] = action
+        if section:
+            st.session_state["landing-section"] = (f"{role}-section", section)
         st.session_state["open_workflow"] = role
         st.session_state["last_registration_role"] = role
         st.session_state.pop("workspace-role", None)
         st.rerun()
+
+
+def resume_workspace(code):
+    st.session_state["workspace-code"] = code
+    st.session_state.pop("sandbox-example", None)
+    st.session_state["notice"] = ("success", "Демо-пространство открыто.")
 
 
 def workspace(active):
@@ -120,9 +136,7 @@ def workspace(active):
                 if not store.load(entered):
                     st.error("Демо-пространство не найдено. Проверьте код.")
                 else:
-                    st.session_state["workspace-code"] = entered
-                    st.session_state.pop("sandbox-example", None)
-                    st.session_state["notice"] = ("success", "Демо-пространство открыто.")
+                    resume_workspace(entered)
                     st.rerun()
 
     with st.container(key=f"cabinet-{code}"):

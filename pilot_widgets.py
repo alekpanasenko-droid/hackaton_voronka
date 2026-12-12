@@ -37,6 +37,11 @@ class WorkspaceView:
 
 
 def active_tab(key, labels):
+    destination = st.session_state.get("landing-section")
+    if destination and destination[0] == key:
+        _, label = st.session_state.pop("landing-section")
+        if label in labels:
+            st.session_state[key] = label
     tabs = st.tabs(labels, key=key, on_change="rerun")
     return next((label, tab) for label, tab in zip(labels, tabs) if tab.open)
 
