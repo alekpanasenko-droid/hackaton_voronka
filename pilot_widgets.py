@@ -35,6 +35,11 @@ class WorkspaceView:
         st.rerun()
 
 
+def active_tab(key, labels):
+    tabs = st.tabs(labels, key=key, on_change="rerun")
+    return next((label, tab) for label, tab in zip(labels, tabs) if tab.open)
+
+
 def show_notice():
     if notice := st.session_state.pop("notice", None):
         kind, message = notice

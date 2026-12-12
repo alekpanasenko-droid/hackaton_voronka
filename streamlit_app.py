@@ -51,9 +51,8 @@ def landing():
 
 
 def workspace(active):
-    st.html(DIST / "workspace.css")
-    st.html(f'<span class="workspace-theme-{active}" hidden></span>')
-    st.button("На главную", on_click=home)
+    st.button("← На главную", on_click=home)
+    st.divider()
     st.segmented_control("Роль в демо", list(ROLE_NAMES), format_func=ROLE_NAMES.__getitem__,
                          default=active, key="workspace-role", on_change=select_role,
                          label_visibility="collapsed", required=True)

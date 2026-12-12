@@ -8,7 +8,7 @@ from pilot_matching import candidates, evidence_rating
 from pilot_payments import money
 from pilot_sandbox import PRACTICE, grade_sample, new_holdout, sample_csv
 from pilot_trade_ui import chat, trade
-from pilot_widgets import add_evidence, edit_profile, evidence_list, field, valid_url, value, verification_panel
+from pilot_widgets import active_tab, add_evidence, edit_profile, evidence_list, field, valid_url, value, verification_panel
 
 
 FORMATS = ["Самостоятельно", "Как ИП", "В составе команды"]
@@ -156,37 +156,38 @@ def contractor_workflow(view):
     profile = directory[identity]
     st.text(f"{profile['name']} · {profile['level']}")
     sections = ["Профиль", "Портфолио", "Навыки и опыт", "Приглашения", "Пилот"]
-    section = st.radio("Раздел подрядчика", sections, horizontal=True, label_visibility="collapsed")
-    if section == "Профиль":
-        value("Роль и навыки", f"{profile['role']} · {', '.join(profile['skills'])}")
-        if identity == "contractor":
-            value("Стек", profile["stack"])
-            value("Формат работы", " · ".join(filter(None, (profile["format"], profile["team"]))))
-            verification_panel(view, "contractor")
+    section, tab = active_tab("contractor-section", sections)
+    with tab:
+        if section == "Профиль":
+            value("Роль и навыки", f"{profile['role']} · {', '.join(profile['skills'])}")
+            if identity == "contractor":
+                value("Стек", profile["stack"])
+                value("Формат работы", " · ".join(filter(None, (profile["format"], profile["team"]))))
+                verification_panel(view, "contractor")
+            else:
+                st.caption("Вымышленный исполнитель из демокаталога с результатами входной проверки или ревью.")
+        elif section == "Портфолио":
+            if identity == "contractor":
+                pet_project(view)
+            st.subheader("Коммерческие кейсы")
+            if cases := view.data["cases"].get(identity):
+                evidence_list(cases)
+            else:
+                st.caption("Подтверждённый демо-кейс появится после приёмки оплачиваемой работы в демо.")
+        elif section == "Навыки и опыт":
+            if identity == "contractor":
+                if profile["level"] == "Джун":
+                    practical_test(view)
+                add_evidence(view, "contractor", ["Публичный кейс", "Обезличенный кейс", "Рекомендация", "Внешний рейтинг"],
+                             profile["skills"])
+            st.subheader("Источники и рейтинг")
+            st.text(f"{RATING.label} · {evidence_rating(profile['evidence'])} / {RATING.maximum}")
+            st.caption("Баллы дают пройденные тесты, кейсы после ревью и результаты принятых пилотов.")
+            evidence_list(profile["evidence"])
+        elif section == "Приглашения":
+            contractor_invitations(view, identity)
         else:
-            st.caption("Вымышленный исполнитель из демокаталога с результатами входной проверки или ревью.")
-    elif section == "Портфолио":
-        if identity == "contractor":
-            pet_project(view)
-        st.subheader("Коммерческие кейсы")
-        if cases := view.data["cases"].get(identity):
-            evidence_list(cases)
-        else:
-            st.caption("Подтверждённый демо-кейс появится после приёмки оплачиваемой работы в демо.")
-    elif section == "Навыки и опыт":
-        if identity == "contractor":
-            if profile["level"] == "Джун":
-                practical_test(view)
-            add_evidence(view, "contractor", ["Публичный кейс", "Обезличенный кейс", "Рекомендация", "Внешний рейтинг"],
-                         profile["skills"])
-        st.subheader("Источники и рейтинг")
-        st.text(f"{RATING.label} · {evidence_rating(profile['evidence'])} / {RATING.maximum}")
-        st.caption("Баллы дают пройденные тесты, кейсы после ревью и результаты принятых пилотов.")
-        evidence_list(profile["evidence"])
-    elif section == "Приглашения":
-        contractor_invitations(view, identity)
-    else:
-        trade(view, ("contractor", identity))
+            trade(view, ("contractor", identity))
 
 
 def mentor_registration(view):
@@ -248,15 +249,15 @@ def mentor_workflow(view):
         mentor_registration(view)
         return
     st.text(f"{profile['name']} · {profile['role']}")
-    section = st.radio("Раздел наставника", ["Профиль", "Руководящий опыт", "Команда", "Пилот"],
-                       horizontal=True, label_visibility="collapsed")
-    if section == "Профиль":
-        value("Специализация", profile["specialization"])
-        verification_panel(view, "mentor")
-    elif section == "Руководящий опыт":
-        st.subheader(section)
-        mentor_evidence(view)
-    elif section == "Команда":
-        mentor_team(view)
-    else:
-        trade(view, ("mentor", "mentor"))
+    section, tab = active_tab("mentor-section", ["Профиль", "Руководящий опыт", "Команда", "Пилот"])
+    with tab:
+        if section == "Профиль":
+            value("Специализация", profile["specialization"])
+            verification_panel(view, "mentor")
+        elif section == "Руководящий опыт":
+            st.subheader(section)
+            mentor_evidence(view)
+        elif section == "Команда":
+            mentor_team(view)
+        else:
+            trade(view, ("mentor", "mentor"))

@@ -7,7 +7,7 @@ from pilot_domain import invite, open_pilot, verified
 from pilot_matching import rank
 from pilot_payments import money
 from pilot_trade_ui import chat, trade
-from pilot_widgets import edit_profile, evidence_list, field, value, verification_panel
+from pilot_widgets import active_tab, edit_profile, evidence_list, field, value, verification_panel
 
 
 EXAMPLE = {
@@ -167,16 +167,16 @@ def customer_workflow(view):
         return
     st.title("Кабинет заказчика")
     st.text(profile["company"])
-    section = st.radio("Раздел заказчика", ["Профиль", "Задачи и ТЗ", "Подбор", "Приглашения", "Пилот"],
-                       horizontal=True, label_visibility="collapsed")
-    if section == "Профиль":
-        st.caption(profile["email"])
-        verification_panel(view, "customer")
-    elif section == "Задачи и ТЗ":
-        task_editor(view)
-    elif section == "Подбор":
-        proposals(view)
-    elif section == "Приглашения":
-        invitations(view)
-    else:
-        trade(view, ("customer", "customer"))
+    section, tab = active_tab("customer-section", ["Профиль", "Задачи и ТЗ", "Подбор", "Приглашения", "Пилот"])
+    with tab:
+        if section == "Профиль":
+            st.caption(profile["email"])
+            verification_panel(view, "customer")
+        elif section == "Задачи и ТЗ":
+            task_editor(view)
+        elif section == "Подбор":
+            proposals(view)
+        elif section == "Приглашения":
+            invitations(view)
+        else:
+            trade(view, ("customer", "customer"))
