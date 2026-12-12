@@ -56,19 +56,17 @@ def cabinet_navigation(view, role, links, default, *, extra=()):
     current = st.session_state.get(state_key)
     if current not in pages:
         current = default
-    with st.container(key="cabinet-layout"):
-        sidebar, content = st.columns([1, 3], gap="medium")
-        with sidebar:
-            result = render_interface(
-                key=f"cabinet-menu-{view.code}-{role}",
-                data={"cabinet": {"role": role, "links": links, "current": current}},
-                on_navigation_change=lambda: None,
-            )
-            target = result.get("navigation")
-            if isinstance(target, str) and target in dict(links) and target != current:
-                st.session_state[state_key] = target
-                st.rerun()
-    return current, content
+    with st.container(key="cabinet-navigation"):
+        result = render_interface(
+            key=f"cabinet-menu-{view.code}-{role}",
+            data={"cabinet": {"role": role, "links": links, "current": current}},
+            on_navigation_change=lambda: None,
+        )
+        target = result.get("navigation")
+        if isinstance(target, str) and target in dict(links) and target != current:
+            st.session_state[state_key] = target
+            st.rerun()
+    return current, st.container()
 
 
 def cabinet_link(view, role, page, label, *, primary=False):

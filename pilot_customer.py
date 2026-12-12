@@ -6,7 +6,7 @@ from pilot_ai import SKILLS, draft_pilot
 from pilot_diagnostic import EXPENSE_FIELDS, advance, begin, missing_field, sample_conversation
 from pilot_domain import (
     EGRUL_INVITATION_REQUIRED, EGRUL_UPLOAD_LIMIT_MB, company_extract, invite, open_pilot,
-    submit_company_extract,
+    require_company_inn, submit_company_extract,
 )
 from pilot_market_ui import market_assessment
 from pilot_matching import rank
@@ -41,16 +41,28 @@ DEMO_COMPANY_INN = "1234567890"
 
 def registration(view):
     st.title("Регистрация заказчика")
+    st.caption("Создайте демо-профиль или заполните данные своей компании.")
     if st.button("Создать демо-профиль компании", type="primary"):
-        edit_profile(view, "customer", {"company": "Кубань Онлайн", "email": "team@example.com"})
+        edit_profile(view, "customer", {
+            "company": "Кубань Онлайн", "email": "team@example.com", "inn": DEMO_COMPANY_INN,
+        })
     with st.form("customer-registration"):
         company = field("Название компании")
         email = field("Рабочая почта", placeholder="team@example.com")
-        if st.form_submit_button("Создать кабинет"):
+        inn = st.text_input("ИНН компании", max_chars=10).strip()
+        pdf = st.file_uploader("Выписка из ЕГРЮЛ (необязательно)", type="pdf", max_upload_size=EGRUL_UPLOAD_LIMIT_MB)
+        st.caption("Выписка нужна для отправки приглашений. Её можно загрузить сейчас или позже в профиле.")
+        if st.form_submit_button("Создать профиль заказчика", type="primary"):
             if not company or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
                 st.error("Укажите название компании и почту в формате team@example.com.")
             else:
-                edit_profile(view, "customer", {"company": company, "email": email})
+                def save(document):
+                    require_company_inn(inn)
+                    document["profiles"]["customer"] = {"company": company, "email": email, "inn": inn}
+                    if pdf is not None:
+                        submit_company_extract(document, inn, pdf.name, pdf.getvalue())
+
+                view.change(save, "Профиль сохранён." if pdf is None else "Профиль и выписка сохранены.")
 
 
 def company_verification(view):
@@ -65,7 +77,8 @@ def company_verification(view):
     st.link_button("Получить выписку на сайте ФНС", "https://egrul.nalog.ru/")
     extract_revision = extract["submitted_at"] if extract else "new"
     inn_key = f"customer-egrul-inn-{view.code}-{extract_revision}"
-    st.session_state.setdefault(inn_key, extract["inn"] if extract else "")
+    profile = view.data["profiles"]["customer"]
+    st.session_state.setdefault(inn_key, extract["inn"] if extract else profile.get("inn", ""))
     st.button("Подставить демо-ИНН", on_click=st.session_state.__setitem__,
               args=(inn_key, DEMO_COMPANY_INN))
     with st.form("customer-egrul", clear_on_submit=True):
@@ -104,15 +117,8 @@ def diagnostic_chat(view, task):
         source = model.fallback_label if diagnostic["source"] == model.fallback_label else model.label
     else:
         source = LOCAL_LABEL
-    st.caption(source)
-
-    if not task.get("diagnostic") and not task.get("draft") and st.button("Подставить демо-пример задачи"):
-        save_diagnostic(view, sample_conversation(EXAMPLE), create_draft=True)
-    elif len(messages) > 1 and st.button("Начать новый диалог"):
-        save_diagnostic(view, begin())
-
     answers = diagnostic["answers"]
-    with st.container(border=True, height=340 if len(messages) > 4 else "content", autoscroll=True):
+    with st.container(key="diagnostic-history", border=False, height=340, autoscroll=True):
         for message in messages:
             with st.chat_message(message["role"]):
                 st.text(message["content"], width="stretch")
@@ -121,6 +127,13 @@ def diagnostic_chat(view, task):
             with st.spinner("Диагност отвечает…"):
                 updated = advance(diagnostic, message, model)
             save_diagnostic(view, updated, create_draft=not task.get("draft") and missing_field(updated["answers"]) is None)
+    with st.container(key="diagnostic-tools", horizontal=True, horizontal_alignment="distribute",
+                      vertical_alignment="center"):
+        st.caption(source)
+        if not task.get("diagnostic") and not task.get("draft") and st.button("Подставить демо-пример задачи"):
+            save_diagnostic(view, sample_conversation(EXAMPLE), create_draft=True)
+        elif len(messages) > 1 and st.button("Начать новый диалог"):
+            save_diagnostic(view, begin())
     if not answers.get("problem"):
         return
     if task.get("answers") == answers and task.get("draft_suggestions", {}) == diagnostic.get("suggestions", {}):
@@ -138,7 +151,7 @@ def diagnostic_chat(view, task):
 
 
 def task_editor(view):
-    st.subheader("AI-диагност")
+    st.title("AI-ДИАГНОСТ", anchor=False)
     data = view.data
     task = data["task"]
     if data["offers"]:
@@ -258,6 +271,10 @@ def customer_workflow(view):
     section, content = cabinet_navigation(view, "customer", CUSTOMER_PAGES, "diagnostic",
                                           extra=(EXECUTORS_PAGE,))
     with content:
+        if section == "diagnostic":
+            with st.container(key="diagnostic-page"):
+                task_editor(view)
+            return
         st.title("Кабинет заказчика")
         st.text(profile["company"])
         if section == "profile":
@@ -265,8 +282,6 @@ def customer_workflow(view):
             company_verification(view)
             if view.data["task"].get("draft"):
                 cabinet_link(view, "customer", "executors", "Перейти к списку исполнителей")
-        elif section == "diagnostic":
-            task_editor(view)
         elif section == "executors":
             proposals(view)
         elif section == "invitations":

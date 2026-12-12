@@ -1,6 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, ArrowUpRight, ChevronDown } from 'lucide-react';
+import {
+  ArrowLeft, ArrowUpRight, BadgeCheck, BriefcaseBusiness, ChevronDown, ClipboardList, FolderOpen,
+  Mail, MessageSquareText, UserRound, UsersRound,
+} from 'lucide-react';
 import { roles } from './roles';
 
 function Button({ children, className = '', ...props }) {
@@ -202,16 +205,35 @@ function WorkspaceHeader({ role, navigate }) {
   </div>;
 }
 
+const cabinetIcons = {
+  diagnostic: MessageSquareText,
+  profile: UserRound,
+  invitations: Mail,
+  pilots: BriefcaseBusiness,
+  portfolio: FolderOpen,
+  skills: BadgeCheck,
+  experience: ClipboardList,
+  team: UsersRound,
+};
+
 function CabinetNavigation({ cabinet, navigate }) {
+  const labelId = useId();
   return <aside className="pilot pilot-cabinet" data-role={cabinet.role}>
-    <nav aria-label="Разделы кабинета">
-      {cabinet.links.map(([id, label]) => (
-        <Button key={id} className="pilot-cabinet-link"
-          aria-current={id === cabinet.current ? 'page' : undefined}
-          onClick={() => navigate(id)}>
-          {label}
-        </Button>
-      ))}
+    <nav aria-labelledby={labelId}>
+      <p id={labelId} className="pilot-cabinet-title">Разделы кабинета</p>
+      <ul className="pilot-cabinet-links">
+        {cabinet.links.map(([id, label]) => {
+          const Icon = cabinetIcons[id];
+          return <li key={id}>
+            <Button className="pilot-cabinet-link"
+              aria-current={id === cabinet.current ? 'page' : undefined}
+              onClick={() => navigate(id)}>
+              <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span>{label}</span>
+            </Button>
+          </li>;
+        })}
+      </ul>
     </nav>
   </aside>;
 }

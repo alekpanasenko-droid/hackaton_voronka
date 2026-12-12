@@ -58,9 +58,13 @@ def company_extract(document):
     return document["verification"].get("customer", {}).get("egrul_extract")
 
 
+def require_company_inn(inn):
+    require(re.fullmatch(r"[0-9]{10}", inn), "Введите ИНН юридического лица из 10 цифр.")
+
+
 def submit_company_extract(document, inn, filename, content):
     require(document["profiles"].get("customer"), "Сначала создайте профиль компании.")
-    require(re.fullmatch(r"[0-9]{10}", inn), "Введите ИНН юридического лица из 10 цифр.")
+    require_company_inn(inn)
     require(filename.lower().endswith(".pdf") and content.startswith(b"%PDF-"),
             "Прикрепите выписку в формате PDF.")
     require(len(content) <= EGRUL_UPLOAD_LIMIT_MB * 1024 * 1024,

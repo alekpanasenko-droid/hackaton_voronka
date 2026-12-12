@@ -33,17 +33,7 @@ def navigation(active):
         st.rerun()
 
 
-def workspace(active):
-    show_notice()
-
-    store = storage(setting("MICROPILOT_DATABASE_URL"), setting("MICROPILOT_SQLITE_PATH", ".micropilot/demo.sqlite3"))
-    code = st.session_state.get("workspace-code")
-    snapshot = store.load(code) if code else None
-    if not snapshot:
-        code = store.create()
-        st.session_state["workspace-code"] = code
-        snapshot = store.load(code)
-
+def resume_workspace(store, code):
     with st.expander("Продолжить демо в другом окне"):
         st.caption("Код открывает доступ ко всей демо-заявке. Сохраните его для продолжения или передайте участникам демо.")
         st.code(code, language=None, wrap_lines=True)
@@ -58,8 +48,26 @@ def workspace(active):
                     st.session_state["notice"] = ("success", "Демо-пространство открыто.")
                     st.rerun()
 
+
+def workspace(active):
+    show_notice()
+
+    store = storage(setting("MICROPILOT_DATABASE_URL"), setting("MICROPILOT_SQLITE_PATH", ".micropilot/demo.sqlite3"))
+    code = st.session_state.get("workspace-code")
+    snapshot = store.load(code) if code else None
+    if not snapshot:
+        code = store.create()
+        st.session_state["workspace-code"] = code
+        snapshot = store.load(code)
+
+    view = WorkspaceView(store, code, snapshot)
+    resume_after = active == "customer" and bool(view.data["profiles"].get("customer"))
+    if not resume_after:
+        resume_workspace(store, code)
     with st.container(key=f"cabinet-{code}"):
-        WORKFLOWS[active](WorkspaceView(store, code, snapshot))
+        WORKFLOWS[active](view)
+    if resume_after:
+        resume_workspace(store, code)
 
 
 active = st.session_state.get("open_workflow")
