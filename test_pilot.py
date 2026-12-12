@@ -1,10 +1,11 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from pilot_ai import draft_pilot
 from pilot_catalog import MENTOR
+from pilot_diagnostic import TURN_FIELDS, advance, begin, missing_field
 from pilot_domain import (
     PilotError, accept_work, agree_terms, assign_work, invite, open_pilot, post_message,
     refund, release, request_revision, reserve, respond, review_work, save_terms,
@@ -30,7 +31,9 @@ class PilotTests(unittest.TestCase):
             "data": "Тестовая таблица HTTP-ответов",
             "independent": True,
         }
-        ai = patch.dict("os.environ", {"MICROPILOT_AI_KEY": ""})
+        ai = patch.dict("os.environ", {
+            "MICROPILOT_AI_KEY": "", "YC_FOLDER_ID": "", "YC_API_KEY": "", "MICROPILOT_YC_ENV_FILE": "",
+        })
         ai.start()
         self.addCleanup(ai.stop)
         self.data["task"]["draft"], _ = draft_pilot(self.answers)
@@ -49,6 +52,37 @@ class PilotTests(unittest.TestCase):
         agree_terms(self.data, ("contractor", "demo-qa"))
         agree_terms(self.data, ("mentor", "mentor"))
         return terms
+
+    def test_diagnostic_chat_stops_to_ask_about_missing_measurement(self):
+        model = Mock(configured=False)
+        conversation = begin()
+        self.assertEqual("problem", missing_field(conversation["answers"]))
+        for text in ("Ошибки при переходе", "Клик из каталога", "Замера ещё нет",
+                     "Снизить долю ошибок до 5%", "HTTP-коды из тестовой выборки", "Нет"):
+            conversation = advance(conversation, text, model)
+        self.assertIsNone(missing_field(conversation["answers"]))
+        self.assertEqual("", conversation["answers"]["baseline"])
+        self.assertIs(False, conversation["answers"]["independent"])
+        conversation = advance(conversation, "Цель: снизить долю ошибок до 3%", model)
+        self.assertIn("3%", conversation["answers"]["goal"])
+        model.complete.assert_not_called()
+
+    def test_diagnostic_uses_model_facts_and_keeps_context_on_outage(self):
+        model = Mock(configured=True)
+        model.complete.return_value = dict.fromkeys(TURN_FIELDS, "") | {
+            "problem": "Ошибка редиректа", "process": "Переход из каталога", "question_field": "baseline",
+            "question": "Измеряли долю ошибок за последнюю неделю?",
+        }
+        conversation = advance(begin(), "На переходе из каталога ломается редирект.", model)
+        self.assertEqual("YandexGPT 5.1 Pro", conversation["source"])
+        self.assertEqual("baseline", missing_field(conversation["answers"]))
+        self.assertIn("последнюю неделю", conversation["messages"][-1]["content"])
+        model.complete.return_value = None
+        conversation = advance(conversation, "Замера нет", model)
+        self.assertEqual("Переход из каталога", conversation["answers"]["process"])
+        self.assertEqual("", conversation["answers"]["baseline"])
+        self.assertEqual("goal", missing_field(conversation["answers"]))
+        self.assertIn("недоступна", conversation["source"])
 
     def test_requirements_filter_and_missing_baseline(self):
         self.assertIn("Замерить исходное значение", self.data["task"]["draft"]["baseline"])

@@ -10,6 +10,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from pilot_config import setting
+from pilot_yandex import DiagnosticModel, LOCAL_LABEL, OFFLINE_LABEL, YANDEX_LABEL
 
 
 LOGGER = logging.getLogger(__name__)
@@ -103,14 +104,16 @@ class PilotAI:
         return [local_embedding(text) for text in texts], "Локальные демо-эмбеддинги"
 
 
-def draft_pilot(answers):
+def draft_pilot(answers, model=None):
     process = answers["process"]
     baseline = answers["baseline"] or "Замерить исходное значение на согласованной выборке до начала работ."
     goal = answers["goal"]
     data = answers["data"]
     independent = answers["independent"]
     testable = "Тестирование" in skills_in(f"{answers['problem']} {process}")
-    if independent and testable:
+    if independent and answers.get("subtask_hint"):
+        subtask = f"{answers['subtask_hint']} Результат сверяется на согласованной выборке."
+    elif independent and testable:
         subtask = (
             "Проверить переходы на тестовой выборке. Сдать таблицу со страницами, "
             "кодами ответа и шагами воспроизведения. Наставник повторяет проверку по той же выборке."
@@ -122,25 +125,37 @@ def draft_pilot(answers):
         )
     else:
         subtask = ""
-    draft, source = PilotAI().complete(
-        "Составь короткое техническое задание на русском. Если исходная метрика пуста, включи её замер. "
-        "Подзадачу предложи только при independent=true и опиши проверяемый результат. "
-        "Сохрани поставленную цель и ограничения выборки.",
-        answers,
-        {
-            "scope": f"Разобрать проблему: {answers['problem']}\nТекущий процесс: {process}",
-            "baseline": baseline,
-            "goal": goal,
-            "data": data,
-            "acceptance": f"Сравнить результат с исходной метрикой на согласованной выборке. Цель: {goal}",
-            "subtask": subtask,
-        },
-    )
-    if not answers["baseline"]:
-        draft["baseline"] = baseline
-    if not independent:
-        draft["subtask"] = ""
-    return draft, source
+    draft = {
+        "scope": f"Разобрать проблему: {answers['problem']}\nТекущий процесс: {process}",
+        "baseline": baseline,
+        "goal": goal,
+        "data": data,
+        "acceptance": f"Сравнить результат с исходной метрикой на согласованной выборке. Цель: {goal}",
+        "subtask": subtask,
+    }
+    model = model if model is not None else DiagnosticModel()
+    if not model.configured:
+        return draft, LOCAL_LABEL
+
+    fields = {key: {"type": "string"} for key in ("scope", "acceptance", "subtask")}
+    result = model.complete([
+        {"role": "system", "content": (
+            "Составь короткое техническое задание для ИТ-пилота на русском и верни JSON по схеме. "
+            "scope — что сделать. acceptance — как проверить заявленную цель по доступным данным. "
+            "Если исходная метрика пуста, первым шагом включи замер. "
+            "subtask — узкая подзадача с проверяемым результатом, только если independent=true. "
+            "Используй только факты из ответов заказчика. Не придумывай сроки, данные, выборки и показатели."
+        )},
+        {"role": "user", "content": json.dumps(answers, ensure_ascii=False)},
+    ], fields, "diagnostic_draft", 1800)
+    if result is None:
+        return draft, OFFLINE_LABEL
+
+    editable = ("scope", "acceptance", "subtask") if independent else ("scope", "acceptance")
+    for key in editable:
+        if result[key]:
+            draft[key] = result[key][:2500]
+    return draft, YANDEX_LABEL
 
 
 def describe_project(material):

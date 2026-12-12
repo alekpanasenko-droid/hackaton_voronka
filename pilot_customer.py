@@ -3,11 +3,13 @@ import re
 import streamlit as st
 
 from pilot_ai import SKILLS, draft_pilot
+from pilot_diagnostic import advance, begin, missing_field, sample_conversation
 from pilot_domain import invite, open_pilot, verified
 from pilot_matching import rank
 from pilot_payments import money
 from pilot_trade_ui import chat, trade
-from pilot_widgets import active_tab, edit_profile, evidence_list, field, value, verification_panel
+from pilot_widgets import MAX_TEXT, active_tab, edit_profile, evidence_list, field, value, verification_panel
+from pilot_yandex import DiagnosticModel, LOCAL_LABEL, YANDEX_LABEL
 
 
 EXAMPLE = {
@@ -40,6 +42,41 @@ def registration(view):
                     edit_profile(view, "customer", {"company": company, "email": email})
 
 
+def diagnostic_chat(view, task):
+    model = DiagnosticModel()
+    diagnostic = task.get("diagnostic") or begin(task.get("answers"))
+    messages = diagnostic["messages"]
+    st.caption(diagnostic["source"] or (YANDEX_LABEL if model.configured else LOCAL_LABEL))
+
+    if not task.get("diagnostic") and not task.get("draft") and st.button("Подставить демо-пример задачи"):
+        example = sample_conversation(EXAMPLE)
+        view.change(lambda doc: doc["task"].update(diagnostic=example))
+    elif len(messages) > 1 and st.button("Начать новый диалог"):
+        view.change(lambda doc: doc["task"].update(diagnostic=begin()))
+
+    answers = diagnostic["answers"]
+    with st.container(border=True, height=340 if len(messages) > 4 else "content", autoscroll=True):
+        for message in messages:
+            with st.chat_message(message["role"]):
+                st.text(message["content"], width="stretch")
+    if submitted := st.chat_input("Сообщение AI-диагносту", max_chars=MAX_TEXT, key="task-diagnostic-chat"):
+        if message := submitted.strip():
+            with st.spinner("Диагност отвечает…"):
+                updated = advance(diagnostic, message, model)
+            view.change(lambda doc: doc["task"].update(diagnostic=updated))
+    if missing_field(answers) is None and st.button("Сформировать черновик ТЗ", type="primary"):
+        with st.spinner("Формируем черновик…"):
+            draft, source = draft_pilot(answers, model)
+
+        def save(doc):
+            record = doc["task"]
+            record.update(answers=answers.copy(), draft=draft, source=source, revision=record.get("revision", 0) + 1)
+            for key in ("matches", "filters", "match_source"):
+                record.pop(key, None)
+
+        view.change(save, "Черновик готов к редактированию.")
+
+
 def task_editor(view):
     st.subheader("AI-диагност")
     data = view.data
@@ -50,32 +87,7 @@ def task_editor(view):
             if task["draft"][key]:
                 value(label, task["draft"][key])
         return
-    if st.button("Подставить демо-пример задачи"):
-        st.session_state["diagnostic-example"] = True
-        st.rerun()
-    defaults = EXAMPLE if st.session_state.get("diagnostic-example") else task.get("answers", {})
-    with st.form("customer-diagnostic"):
-        answers = {
-            "problem": field("Опишите проблему своими словами", defaults.get("problem", ""), multiline=True),
-            "process": field("Как сейчас устроен процесс?", defaults.get("process", ""), multiline=True),
-            "baseline": field("Что уже измерили и за какой период?", defaults.get("baseline", ""), multiline=True,
-                              placeholder="Оставьте пустым, если замера ещё нет"),
-            "goal": field("Какой результат хотите получить?", defaults.get("goal", ""), multiline=True),
-            "data": field("Какие данные доступны для проверки?", defaults.get("data", ""), multiline=True),
-            "independent": st.checkbox("Часть результата можно проверить отдельно",
-                                       value=defaults.get("independent", False)),
-        }
-        if st.form_submit_button("Сформировать черновик ТЗ", type="primary"):
-            if not all(answers[key] for key in ("problem", "process", "goal", "data")):
-                st.error("Опишите проблему, текущий процесс, желаемый результат и доступные данные.")
-            else:
-                with st.spinner("Формируем черновик…"):
-                    draft, source = draft_pilot(answers)
-                st.session_state.pop("diagnostic-example", None)
-                revision = task.get("revision", 0) + 1
-                view.change(lambda doc: doc.update(task={
-                    "answers": answers, "draft": draft, "source": source, "revision": revision,
-                }), "Черновик готов к редактированию.")
+    diagnostic_chat(view, task)
     if not task.get("draft"):
         return
     st.subheader("Черновик технического задания")

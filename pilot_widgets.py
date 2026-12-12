@@ -19,7 +19,7 @@ class WorkspaceView:
         self.code = code
         self.version, self.data = snapshot
 
-    def change(self, action, description):
+    def change(self, action, description=None):
         try:
             action(self.data)
             self.store.save(self.code, self.version, self.data)
@@ -31,7 +31,8 @@ class WorkspaceView:
                 "warning", "Данные изменились в другом окне. Проверьте обновлённое состояние и повторите действие."
             )
         else:
-            st.session_state["notice"] = ("success", description)
+            if description:
+                st.session_state["notice"] = ("success", description)
         st.rerun()
 
 

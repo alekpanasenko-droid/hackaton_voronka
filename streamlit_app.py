@@ -77,7 +77,6 @@ def workspace(active):
                     st.error("Демо-пространство не найдено. Проверьте код.")
                 else:
                     st.session_state["workspace-code"] = entered
-                    st.session_state.pop("diagnostic-example", None)
                     st.session_state.pop("sandbox-example", None)
                     st.session_state["notice"] = ("success", "Демо-пространство открыто.")
                     st.rerun()
