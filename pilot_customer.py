@@ -179,6 +179,9 @@ def customer_workflow(view):
         return
     st.title("Кабинет заказчика")
     st.text(profile["company"])
+    if st.session_state.get("landing-entry") == "diagnostic":
+        st.session_state["customer-section"] = "Задачи и ТЗ"
+        st.session_state.pop("landing-entry")
     section, tab = active_tab("customer-section", ["Профиль", "Задачи и ТЗ", "Подбор", "Приглашения", "Пилот"])
     with tab:
         if section == "Профиль":

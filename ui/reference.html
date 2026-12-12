@@ -1,0 +1,46 @@
+<nav class="nav" id="nav"><div class="w nv"><a class="lg" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="19" cy="9" r="3.2" fill="var(--bl)"/></svg>Микропилот</a><div class="nl"><a href="#story">Идея</a><a href="#deal">Сделка</a><a href="#diag">Диагност</a><a href="#pay">Выплата</a></div><span class="demo">Деморежим</span></div></nav>
+
+<header class="hero" id="top"><div class="glow" id="glow"></div>
+ <div class="w">
+  <h1>Сначала микропилот.<br><span class="gr">Потом договор.</span></h1>
+  <p class="lead">Опишите боль бизнеса, и платформа соберёт задачу. Исполнитель проверяет решение на небольшой работе, деньги ждут в резерве, а результат остаётся в его профиле.</p>
+  <a class="pill" href="#diag">Собрать задачу</a><a class="lnk" href="#deal">Смотреть сделку</a>
+  <div class="dev" id="dev"><div class="bar"><i></i><i></i><i></i><span>Микропилот: демо</span></div>
+   <div class="seg" role="tablist" aria-label="Выберите роль" id="tabs"><span class="ind"></span><button role="tab" data-r="c" aria-selected="true" tabindex="0">Я заказчик</button><button role="tab" data-r="p" aria-selected="false" tabindex="-1">Я подрядчик</button><button role="tab" data-r="m" aria-selected="false" tabindex="-1">Я наставник</button></div>
+   <div id="win" role="tabpanel" aria-live="polite"></div></div>
+ </div>
+</header>
+
+<section class="st" id="story"><div class="w"><p id="rv">Бизнес не знает, какое решение ему нужно. Исполнитель не может доказать, что справится. Микропилот сводит их через небольшую задачу, где результат проверен наставником, а деньги защищены до приёмки.</p></div></section>
+
+<section class="dk" id="deal"><div class="w">
+ <h2>Деньги ждут результата</h2>
+ <p class="sub">Нажимайте переключатели и кнопки. Каждый шаг сделки виден всем троим, а действие доступно той роли, которая за него отвечает.</p>
+ <div class="stp"><div class="tr"><b id="trf"></b></div><div class="sns" id="sns"></div></div>
+ <div class="dl"><div><div class="stt" id="stt"></div><p id="stn" aria-live="polite"></p><div class="sws" id="sws"></div><div class="row" id="acts"></div></div><div class="amtb"><div class="amt" id="amt">0 ₽</div><small id="amtl"></small></div></div>
+</div></section>
+
+<section class="gy" id="diag"><div class="w">
+ <h2>Не пишите ТЗ. Выберите ответы</h2>
+ <p class="sub">AI-диагност спрашивает о боли, замере и данных. Черновик справа обновляется после каждого ответа.</p>
+ <div class="bf"><div id="qs"></div><div class="brief" id="brief"></div></div>
+ <p class="sub" style="font-size:15px;margin:28px 0 0">Режим обработки: локальная диагностика. Если модель недоступна, подбор работает по правилам.</p>
+</div></section>
+
+<section id="pay"><div class="w">
+ <h2>Каждый получает своё</h2>
+ <p class="sub">Двигайте ползунки и смотрите, как резерв делится между подрядчиком, наставником и площадкой.</p>
+ <div class="bento">
+  <div class="tl big"><svg class="dn" viewBox="0 0 200 200" role="img" aria-label="Распределение выплаты"><g transform="rotate(-90 100 100)"><circle cx="100" cy="100" r="76" stroke="var(--bg2)"/><circle id="s1" cx="100" cy="100" r="76" stroke="#BF5AF2"/><circle id="s2" cx="100" cy="100" r="76" stroke="#30C8BE"/><circle id="s3" cx="100" cy="100" r="76" stroke="#8E8E93"/></g><text x="100" y="104" text-anchor="middle" font-weight="700" font-size="22" fill="var(--tx)" id="tot"></text></svg>
+   <div><label for="bud"><span>Бюджет пилота</span><b id="budV"></b></label><input id="bud" type="range" min="30000" max="300000" step="5000" value="120000"><label for="ms"><span>Доля наставника</span><b id="msV"></b></label><input id="ms" type="range" min="5" max="30" value="15"><ul class="leg" id="leg"></ul></div></div>
+  <div class="tl dkt"><div class="bn">8%</div><h3 style="margin-top:14px">Комиссия площадки</h3><p>Фиксирована в демо и видна в расчёте.</p></div>
+  <div class="tl"><div class="bn" style="color:var(--bl)">1</div><h3 style="margin-top:14px">Пилот — один кейс</h3><p>Выплата не создаёт второй кейс в портфолио.</p></div>
+ </div>
+</div></section>
+
+<footer class="ft"><div class="w">
+ Продолжить демо в другом окне. Код открывает всю демо-заявку: профили, ТЗ, приглашения, переписку и сделку.
+ <div class="code"><code id="code">K7Q-4M2</code><button class="pill g" id="copy">Скопировать код</button></div>
+ <div class="code"><input id="inp" aria-label="Код заявки" placeholder="Введите код"><button class="pill" id="open">Открыть заявку</button></div>
+ <div class="msg" id="msg" role="status"></div>
+</div></footer>
