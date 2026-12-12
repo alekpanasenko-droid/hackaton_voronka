@@ -3,3 +3,4 @@ __pycache__/
 .streamlit/secrets.toml
 node_modules/
 .impeccable/
+.micropilot/

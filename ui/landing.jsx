@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, Check, ChevronDown, ClipboardList, CircleHelp, LayoutDashboard, ListTodo, Users } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronDown } from 'lucide-react';
 import { roles } from './roles';
 
 function Button({ children, className = '', ...props }) {
@@ -42,46 +42,16 @@ function RoleTabs({ index, chooseRole }) {
 }
 
 function WorkspacePreview({ role }) {
-  return <figure className="pilot-art" aria-label={`Предпросмотр интерфейса: ${role.preview}`}>
-    <div className="pilot-window-bar" aria-hidden="true">
-      <span className="pilot-window-dots"><i /><i /><i /></span>
-      <span>workspace.micropilot.ru</span>
-      <span className="pilot-window-menu">•••</span>
-    </div>
-    <div className="pilot-app-layout">
-      <aside className="pilot-app-sidebar" aria-label="Разделы рабочего пространства">
-        <div className="pilot-app-brand"><span className="pilot-app-logo">м</span><span>Микропилот</span></div>
-        <p className="pilot-app-workspace">Рабочее пространство</p>
-        <ul>
-          <li><LayoutDashboard size={16} aria-hidden="true" />Обзор</li>
-          <li className="is-current"><ClipboardList size={16} aria-hidden="true" />Пилоты</li>
-          <li><ListTodo size={16} aria-hidden="true" />Задачи</li>
-          <li><Users size={16} aria-hidden="true" />Команда</li>
-        </ul>
-        <div className="pilot-sidebar-help"><CircleHelp size={15} aria-hidden="true" />Помощь</div>
-      </aside>
-      <div className="pilot-app-main">
-        <div className="pilot-app-breadcrumb">Пилотная площадка <span>/</span> Мои проекты</div>
-        <div className="pilot-app-heading">
-          <div><h2>{role.preview}</h2><p>{role.note}</p></div>
-          <span className="pilot-app-status"><i />В работе</span>
-        </div>
-        <div className="pilot-preview-cards">
-          {role.previewDetails.map(([label, value], index) => <div className="pilot-preview" key={label}>
-            <div className="pilot-preview-header">
-              <span>{index === 0 ? 'Параметр проекта' : 'Детали'}</span>
-              <span>{index === 0 ? 'Обновлено сегодня' : 'Демо'}</span>
-            </div>
-            <div className="pilot-preview-content"><span>{label}</span><strong>{value}</strong></div>
-          </div>)}
-        </div>
-        <div className="pilot-task-list">
-          <div className="pilot-task-head"><span>Ближайший шаг</span><span>Статус</span></div>
-          <div className="pilot-task-row"><span><i />Уточнить критерии результата</span><span className="pilot-task-state">Следующий шаг</span></div>
-          <div className="pilot-task-row"><span><i />Согласовать план пилота</span><span>Не начато</span></div>
-        </div>
-      </div>
-    </div>
+  return <figure className="pilot-art" aria-labelledby={'sample-' + role.id}>
+    <figcaption className="pilot-art-caption">Пример из кабинета</figcaption>
+    <h2 id={'sample-' + role.id}>{role.preview}</h2>
+    <p>{role.note}</p>
+    <dl>
+      {role.previewDetails.map(([label, value]) => <div key={label}>
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+      </div>)}
+    </dl>
   </figure>;
 }
 
@@ -89,7 +59,6 @@ function RoleSlide({ role, active, register }) {
   return <section className="pilot-slide" id={`pilot-panel-${role.id}`} data-role={role.id} role="tabpanel"
     aria-labelledby={`pilot-tab-${role.id}`} aria-hidden={!active || undefined} inert={!active}>
     <div className="pilot-copy">
-      <span className="pilot-eyebrow">Микропилот <i /> {role.label}</span>
       <h1>{role.title}{' '}<span>{role.titleEnd}</span></h1>
       <p>{role.intro}</p>
       <Button className="pilot-primary" onClick={() => register(role.id)}>
@@ -103,7 +72,6 @@ function RoleSlide({ role, active, register }) {
 function RoleBenefits({ role }) {
   return <section className="pilot-benefits pilot-frame" id="pilot-details" aria-labelledby="pilot-details-title" tabIndex={-1}>
     <div className="pilot-benefit-intro">
-      <span className="pilot-section-label">Ваш сценарий</span>
       <h2 id="pilot-details-title">{role.heading}</h2>
       <ExpandableText id={`scenario-details-${role.id}`} className="pilot-scenario" label="Описание сценария">
         <p>{role.details}</p>
@@ -111,7 +79,6 @@ function RoleBenefits({ role }) {
     </div>
     <ul className="pilot-benefit-list">
       {role.benefits.map(([title, detail], index) => <li key={title}>
-        <span className="pilot-step-number tabular-nums" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
         <ExpandableText id={`benefit-details-${role.id}-${index}`} className="pilot-benefit" label={<span role="heading" aria-level="3">{title}</span>}>
           <p>{detail}</p>
         </ExpandableText>
@@ -178,9 +145,9 @@ function Landing({ register, lastRole }) {
     <RoleBenefits role={role} />
     <div className="pilot-process" id="pilot-process">
       <section className="pilot-frame" aria-labelledby="pilot-process-title">
-        <div><span className="pilot-section-label">Просто и прозрачно</span><h2 id="pilot-process-title">Как проходит пилот</h2></div>
+        <h2 id="pilot-process-title">Как проходит пилот</h2>
         <ol>
-          {['Согласовали условия', 'Проверили результат', 'Приняли работу'].map((step) => <li key={step}><Check size={17} aria-hidden="true" />{step}</li>)}
+          {['Согласуйте условия', 'Зарезервируйте оплату', 'Проверьте и примите работу'].map((step) => <li key={step}><Check size={17} aria-hidden="true" />{step}</li>)}
         </ol>
       </section>
     </div>
