@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from base64 import b64decode
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -8,9 +9,9 @@ from pilot_ai import draft_pilot
 from pilot_catalog import MENTOR
 from pilot_diagnostic import TURN_FIELDS, advance, begin, missing_field
 from pilot_domain import (
-    PilotError, accept_work, agree_terms, assign_work, invite, open_pilot, post_message,
+    PilotError, accept_work, agree_terms, assign_work, company_extract, invite, open_pilot, post_message,
     refund, release, request_revision, reserve, respond, review_work, save_terms,
-    submit_work, verified_experience, verify,
+    submit_company_extract, submit_work, verified, verified_experience, verify,
 )
 from pilot_matching import rank
 from pilot_market import assess_market, implementation_range, market_subject, price_bounds, public_address, source_rows, verify_price
@@ -47,7 +48,7 @@ class PilotTests(unittest.TestCase):
         self.data["task"]["draft"] = draft_pilot(self.answers)
 
     def agreement(self):
-        verify(self.data, "customer", "success")
+        submit_company_extract(self.data, "1234567890", "example.pdf", b"%PDF-1.7\n")
         verify(self.data, "mentor", "success")
         verified_experience(self.data, "mentor", "Выдуманная рекомендация")
         matches, _ = rank(self.data, ["Тестирование"], 40000, 7)
@@ -381,14 +382,32 @@ class PilotTests(unittest.TestCase):
             release(self.data)
 
     def test_esia_cancellation_and_outage_keep_previous_attributes(self):
-        verify(self.data, "customer", "cancelled")
-        self.assertNotIn("identity", self.data["verification"]["customer"])
-        verify(self.data, "customer", "success")
-        verify(self.data, "customer", "unavailable")
-        attributes = self.data["verification"]["customer"]
+        verify(self.data, "mentor", "cancelled")
+        self.assertNotIn("identity", self.data["verification"]["mentor"])
+        verify(self.data, "mentor", "success")
+        verify(self.data, "mentor", "unavailable")
+        attributes = self.data["verification"]["mentor"]
         self.assertEqual("unavailable", attributes["attempt"])
-        self.assertEqual("demo", attributes["authority"]["status"])
+        self.assertEqual("demo", attributes["identity"]["status"])
         self.assertNotIn("experience", attributes)
+
+    def test_company_extract_is_required_for_demo_invites_and_stays_pending(self):
+        self.data["verification"]["customer"] = {"organization": {"status": "demo"}}
+        with self.assertRaisesRegex(PilotError, "загрузите выписку ЕГРЮЛ"):
+            invite(self.data, "demo-qa")
+        with self.assertRaisesRegex(PilotError, "формате PDF"):
+            submit_company_extract(self.data, "1234567890", "example.pdf", b"not a PDF")
+        with self.assertRaisesRegex(PilotError, "10 цифр"):
+            submit_company_extract(self.data, "12345", "example.pdf", b"%PDF-1.7\n")
+
+        pdf = b"%PDF-1.7\n"
+        submit_company_extract(self.data, "1234567890", "example.pdf", pdf)
+        self.store.save(self.code, 0, self.data)
+        _, saved = self.store.load(self.code)
+        extract = company_extract(saved)
+        self.assertEqual("pending", extract["status"])
+        self.assertEqual(pdf, b64decode(extract["pdf_base64"]))
+        self.assertFalse(verified(saved, "customer", "organization"))
 
     def test_holdout_and_concurrent_save(self):
         self.assertFalse(grade_sample(PRACTICE, "102,104", 39)["passed"])

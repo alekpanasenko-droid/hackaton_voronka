@@ -4,12 +4,15 @@ import streamlit as st
 
 from pilot_ai import SKILLS, draft_pilot
 from pilot_diagnostic import EXPENSE_FIELDS, advance, begin, missing_field, sample_conversation
-from pilot_domain import invite, open_pilot, verified
+from pilot_domain import (
+    EGRUL_INVITATION_REQUIRED, EGRUL_UPLOAD_LIMIT_MB, company_extract, invite, open_pilot,
+    submit_company_extract,
+)
 from pilot_market_ui import market_assessment
 from pilot_matching import rank
 from pilot_payments import money
 from pilot_trade_ui import chat, trade
-from pilot_widgets import MAX_TEXT, active_tab, edit_profile, evidence_list, field, value, verification_panel
+from pilot_widgets import MAX_TEXT, active_tab, edit_profile, evidence_list, field, value
 from pilot_yandex import DiagnosticModel, LOCAL_LABEL
 
 
@@ -42,6 +45,27 @@ def registration(view):
                     st.error("Укажите название компании и почту в формате team@example.com.")
                 else:
                     edit_profile(view, "customer", {"company": company, "email": email})
+
+
+def company_verification(view):
+    st.subheader("Подтверждение компании")
+    extract = company_extract(view.data)
+    if extract:
+        st.info("Выписка загружена. Аккаунт компании пока не подтверждён. В демо можно продолжить работу.")
+        st.text(f"ИНН {extract['inn']} · {extract['filename']}")
+    else:
+        st.warning("Аккаунт компании не подтверждён. Укажите ИНН и загрузите выписку из ЕГРЮЛ.")
+    st.caption("Для демо используйте тестовый PDF. Проверка сведений и полномочий представителя пока недоступна.")
+    st.link_button("Получить выписку на сайте ФНС", "https://egrul.nalog.ru/")
+    with st.form("customer-egrul", clear_on_submit=True):
+        inn = st.text_input("ИНН компании", value=extract["inn"] if extract else "", max_chars=10).strip()
+        pdf = st.file_uploader("Выписка из ЕГРЮЛ", type="pdf", max_upload_size=EGRUL_UPLOAD_LIMIT_MB)
+        if st.form_submit_button("Заменить выписку" if extract else "Загрузить выписку", type="primary"):
+            if pdf is None:
+                st.error("Выберите PDF-файл с выпиской.")
+            else:
+                view.change(lambda doc: submit_company_extract(doc, inn, pdf.name, pdf.getvalue()),
+                            "Выписка сохранена.")
 
 
 def save_diagnostic(view, diagnostic, *, create_draft=False):
@@ -138,6 +162,9 @@ def task_editor(view):
 def proposals(view):
     st.subheader("Подбор исполнителей")
     data = view.data
+    has_extract = bool(company_extract(data))
+    if not has_extract:
+        st.info(EGRUL_INVITATION_REQUIRED)
     task = data["task"]
     if not task.get("draft"):
         st.info("Сначала сформируйте черновик ТЗ в разделе «Задачи и ТЗ».")
@@ -180,10 +207,8 @@ def proposals(view):
             if candidate in data["offers"]:
                 st.caption("Приглашение отправлено")
             elif not data["pilot"] and st.button("Пригласить в закрытую заявку", key=f"invite-{candidate}",
-                                                disabled=not verified(data, "customer", "organization")):
+                                                disabled=not has_extract):
                 view.change(lambda doc: invite(doc, candidate), "Приглашение отправлено.")
-    if not verified(data, "customer", "organization"):
-        st.info("Чтобы отправить приглашение, подтвердите компанию в разделе «Профиль».")
 
 
 def invitations(view):
@@ -204,17 +229,16 @@ def invitations(view):
 
 def customer_workflow(view):
     profile = view.data["profiles"].get("customer")
+    if not profile:
+        registration(view)
+        return
     st.title("Кабинет заказчика")
-    if profile:
-        st.text(profile["company"])
-    section, tab = active_tab("customer-section", ["Задачи и ТЗ", "Подбор", "Профиль", "Приглашения", "Пилот"])
+    st.text(profile["company"])
+    section, tab = active_tab("customer-section", ["Профиль", "Задачи и ТЗ", "Подбор", "Приглашения", "Пилот"])
     with tab:
         if section == "Профиль":
-            if profile:
-                st.caption(profile["email"])
-                verification_panel(view, "customer")
-            else:
-                registration(view)
+            st.caption(profile["email"])
+            company_verification(view)
         elif section == "Задачи и ТЗ":
             task_editor(view)
         elif section == "Подбор":

@@ -8,10 +8,10 @@ function Button({ children, className = '', ...props }) {
 }
 
 function Brand({ onHome }) {
-  const mark = <><span className="pilot-mark" aria-hidden="true" />Микропилот</>;
+  const mark = <><span className="pilot-mark" aria-hidden="true" />Резонанс</>;
   return onHome
-    ? <Button className="pilot-brand" onClick={onHome} aria-label="Микропилот — на главную">{mark}</Button>
-    : <a className="pilot-brand" href="#top" aria-label="Микропилот — на главную">{mark}</a>;
+    ? <Button className="pilot-brand" onClick={onHome} aria-label="Резонанс — на главную">{mark}</Button>
+    : <a className="pilot-brand" href="#top" aria-label="Резонанс — на главную">{mark}</a>;
 }
 
 function SiteHeader({ onHome, children }) {
@@ -152,7 +152,7 @@ function Landing({ register, lastRole }) {
     </SiteHeader>
     <div className="pilot-hero" id="top">
       <div className="pilot-frame">
-        <h1>Сначала микропилот.<br /><span>Потом договор.</span></h1>
+        <h1><span>РЕЗОНАНС</span></h1>
         <p className="pilot-lead">Площадка для компаний, специалистов и ИТ-команд Кубани. Согласуйте небольшую задачу, проверьте результат с наставником и примите работу.</p>
         <div className="pilot-hero-actions">
           <Button className="pilot-primary" onClick={() => register(role.id)}>
@@ -161,7 +161,7 @@ function Landing({ register, lastRole }) {
           <a className="pilot-text-link" href="#pilot-process">Как это работает <ArrowUpRight size={16} aria-hidden="true" /></a>
         </div>
         <div id="pilot-demo" className="pilot-demo-window">
-          <WindowBar>Микропилот · демо</WindowBar>
+          <WindowBar>демо</WindowBar>
           <RoleTabs index={index} chooseRole={chooseRole} />
           <div className="pilot-viewport" onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => { start.current = null; }}>
             <div className="pilot-track" data-instant={instant} style={{ transform: `translateX(${-index * 100}%)` }}>
@@ -180,7 +180,7 @@ function Landing({ register, lastRole }) {
         </ol>
       </section>
     </div>
-    <footer className="pilot-footer pilot-frame"><span>Микропилот</span><span>Демонстрационный прототип</span></footer>
+    <footer className="pilot-footer pilot-frame"><span>Демонстрационный прототип</span></footer>
   </main>;
 }
 
