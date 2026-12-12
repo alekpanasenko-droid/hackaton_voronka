@@ -70,8 +70,10 @@ class PilotAI:
                 ],
             })
             answer = json.loads(response["choices"][0]["message"]["content"])
+            if not isinstance(answer, dict):
+                raise ValueError("Invalid generated document")
             result = {
-                field: str(answer.get(field) or text).strip()[:2500]
+                field: (answer.get(field, "").strip() or text)[:2500]
                 for field, text in fallback.items()
                 if isinstance(answer.get(field, text), str)
             }
