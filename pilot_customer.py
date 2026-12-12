@@ -3,19 +3,22 @@ import re
 import streamlit as st
 
 from pilot_ai import SKILLS, draft_pilot
-from pilot_diagnostic import advance, begin, missing_field, sample_conversation
+from pilot_diagnostic import EXPENSE_FIELDS, advance, begin, missing_field, sample_conversation
 from pilot_domain import invite, open_pilot, verified
+from pilot_market_ui import market_assessment
 from pilot_matching import rank
 from pilot_payments import money
 from pilot_trade_ui import chat, trade
 from pilot_widgets import MAX_TEXT, active_tab, edit_profile, evidence_list, field, value, verification_panel
-from pilot_yandex import DiagnosticModel, LOCAL_LABEL, YANDEX_LABEL
+from pilot_yandex import DiagnosticModel, LOCAL_LABEL
 
 
 EXAMPLE = {
     "problem": "Теряем 15% пользователей при переходе из каталога на сайт партнёра.",
     "process": "Пользователь нажимает кнопку в каталоге и переходит по ссылке на сайт партнёра.",
     "baseline": "15% переходов заканчиваются без открытия страницы за последние 14 дней.",
+    "time_spent": "около 6 часов в неделю",
+    "money_spent": "около 5 000 ₽ в неделю",
     "goal": "Сократить долю переходов без открытия страницы до 5% за 14 дней.",
     "data": "Обезличенные события кликов и ответы сервера для 20 тестовых переходов.",
     "independent": True,
@@ -28,7 +31,6 @@ DRAFT_FIELDS = {
 
 
 def registration(view):
-    st.title("Кабинет заказчика")
     if st.button("Создать демо-профиль компании", type="primary"):
         edit_profile(view, "customer", {"company": "Кубань Онлайн", "email": "team@example.com"})
     with st.expander("Заполнить профиль компании"):
@@ -42,17 +44,37 @@ def registration(view):
                     edit_profile(view, "customer", {"company": company, "email": email})
 
 
+def save_diagnostic(view, diagnostic, *, create_draft=False):
+    def save(doc):
+        task = doc["task"]
+        task["diagnostic"] = diagnostic
+        if create_draft:
+            answers = diagnostic["answers"]
+            suggestions = diagnostic.get("suggestions", {})
+            task.update(
+                answers=answers.copy(), draft=draft_pilot(answers, suggestions), draft_suggestions=suggestions.copy(),
+                source=diagnostic["source"] or LOCAL_LABEL, revision=task.get("revision", 0) + 1,
+            )
+            for key in ("matches", "filters", "match_source"):
+                task.pop(key, None)
+
+    view.change(save, "Черновик готов к редактированию." if create_draft else None)
+
+
 def diagnostic_chat(view, task):
     model = DiagnosticModel()
     diagnostic = task.get("diagnostic") or begin(task.get("answers"))
     messages = diagnostic["messages"]
-    st.caption(diagnostic["source"] or (YANDEX_LABEL if model.configured else LOCAL_LABEL))
+    if model.configured:
+        source = model.fallback_label if diagnostic["source"] == model.fallback_label else model.label
+    else:
+        source = LOCAL_LABEL
+    st.caption(source)
 
     if not task.get("diagnostic") and not task.get("draft") and st.button("Подставить демо-пример задачи"):
-        example = sample_conversation(EXAMPLE)
-        view.change(lambda doc: doc["task"].update(diagnostic=example))
+        save_diagnostic(view, sample_conversation(EXAMPLE), create_draft=True)
     elif len(messages) > 1 and st.button("Начать новый диалог"):
-        view.change(lambda doc: doc["task"].update(diagnostic=begin()))
+        save_diagnostic(view, begin())
 
     answers = diagnostic["answers"]
     with st.container(border=True, height=340 if len(messages) > 4 else "content", autoscroll=True):
@@ -63,18 +85,21 @@ def diagnostic_chat(view, task):
         if message := submitted.strip():
             with st.spinner("Диагност отвечает…"):
                 updated = advance(diagnostic, message, model)
-            view.change(lambda doc: doc["task"].update(diagnostic=updated))
-    if missing_field(answers) is None and st.button("Сформировать черновик ТЗ", type="primary"):
-        with st.spinner("Формируем черновик…"):
-            draft, source = draft_pilot(answers, model)
-
-        def save(doc):
-            record = doc["task"]
-            record.update(answers=answers.copy(), draft=draft, source=source, revision=record.get("revision", 0) + 1)
-            for key in ("matches", "filters", "match_source"):
-                record.pop(key, None)
-
-        view.change(save, "Черновик готов к редактированию.")
+            save_diagnostic(view, updated, create_draft=not task.get("draft") and missing_field(updated["answers"]) is None)
+    if not answers.get("problem"):
+        return
+    if task.get("answers") == answers and task.get("draft_suggestions", {}) == diagnostic.get("suggestions", {}):
+        return
+    has_draft = bool(task.get("draft"))
+    if has_draft:
+        action = "Обновить черновик по диалогу"
+    elif missing_field(answers) == "costs":
+        action = "Сформировать черновик без полной оценки"
+    else:
+        action = "Сформировать черновик ТЗ"
+    if st.button(action, type="secondary" if has_draft else "primary"):
+        completed = {field: "" for field in EXPENSE_FIELDS} | answers
+        save_diagnostic(view, {**diagnostic, "answers": completed}, create_draft=True)
 
 
 def task_editor(view):
@@ -86,6 +111,7 @@ def task_editor(view):
         for key, label in DRAFT_FIELDS.items():
             if task["draft"][key]:
                 value(label, task["draft"][key])
+        market_assessment(view, task)
         return
     diagnostic_chat(view, task)
     if not task.get("draft"):
@@ -93,7 +119,10 @@ def task_editor(view):
     st.subheader("Черновик технического задания")
     st.caption(task["source"])
     with st.form(f"customer-draft-{task['revision']}"):
-        draft = {key: field(label, task["draft"][key], multiline=True) for key, label in DRAFT_FIELDS.items()}
+        draft = {
+            key: field(label, task["draft"][key], multiline=True, height=180 if key in {"scope", "acceptance"} else 100)
+            for key, label in DRAFT_FIELDS.items()
+        }
         if st.form_submit_button("Сохранить черновик", type="primary"):
             if not all(draft[key] for key in DRAFT_FIELDS if key != "subtask"):
                 st.error("Заполните все поля, кроме необязательной подзадачи для джуна.")
@@ -103,6 +132,7 @@ def task_editor(view):
                     doc["task"].pop("matches", None)
                     doc["task"].pop("filters", None)
                 view.change(update, "Черновик сохранён. Теперь можно запустить подбор.")
+    market_assessment(view, task)
 
 
 def proposals(view):
@@ -174,16 +204,17 @@ def invitations(view):
 
 def customer_workflow(view):
     profile = view.data["profiles"].get("customer")
-    if not profile:
-        registration(view)
-        return
     st.title("Кабинет заказчика")
-    st.text(profile["company"])
-    section, tab = active_tab("customer-section", ["Профиль", "Задачи и ТЗ", "Подбор", "Приглашения", "Пилот"])
+    if profile:
+        st.text(profile["company"])
+    section, tab = active_tab("customer-section", ["Задачи и ТЗ", "Подбор", "Профиль", "Приглашения", "Пилот"])
     with tab:
         if section == "Профиль":
-            st.caption(profile["email"])
-            verification_panel(view, "customer")
+            if profile:
+                st.caption(profile["email"])
+                verification_panel(view, "customer")
+            else:
+                registration(view)
         elif section == "Задачи и ТЗ":
             task_editor(view)
         elif section == "Подбор":

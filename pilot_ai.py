@@ -10,7 +10,6 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from pilot_config import setting
-from pilot_yandex import DiagnosticModel, LOCAL_LABEL, OFFLINE_LABEL, YANDEX_LABEL
 
 
 LOGGER = logging.getLogger(__name__)
@@ -104,58 +103,128 @@ class PilotAI:
         return [local_embedding(text) for text in texts], "Локальные демо-эмбеддинги"
 
 
-def draft_pilot(answers, model=None):
-    process = answers["process"]
-    baseline = answers["baseline"] or "Замерить исходное значение на согласованной выборке до начала работ."
-    goal = answers["goal"]
-    data = answers["data"]
-    independent = answers["independent"]
-    testable = "Тестирование" in skills_in(f"{answers['problem']} {process}")
-    if independent and answers.get("subtask_hint"):
-        subtask = f"{answers['subtask_hint']} Результат сверяется на согласованной выборке."
-    elif independent and testable:
-        subtask = (
-            "Проверить переходы на тестовой выборке. Сдать таблицу со страницами, "
-            "кодами ответа и шагами воспроизведения. Наставник повторяет проверку по той же выборке."
+def suggested_pilot(problem, process):
+    description = f"{problem} {process}"
+    if re.search(r"колл[\s-]*центр|контакт[\s-]*центр|звон\w+|вызов\w+|телефони\w+", description, re.IGNORECASE):
+        dental = bool(re.search(r"стоматолог\w*|зубн\w*", description, re.IGNORECASE))
+        routine = (
+            "вопросы об адресе, графике и записи на приём" if dental
+            else "типовые вопросы об услугах, расписании и статусе обращения"
         )
-    elif independent:
-        subtask = (
-            "Проверить согласованную выборку и сдать таблицу наблюдений с примерами. "
-            "Наставник сверяет каждую строку с исходными данными."
+        handoff = (
+            "Запросы о симптомах или лечении, нестандартные записи и случаи, где ИИ не уверен или нужен оператор, "
+            "переводить сотруднику с кратким резюме."
+            if dental else
+            "При низкой уверенности, ошибке интеграции или по просьбе клиента переводить звонок оператору с кратким резюме."
         )
-    else:
-        subtask = ""
+        action = (
+            "По запросу записи предложить только свободные слоты из расписания. После подтверждения клиента создать запись "
+            "или передать заявку администратору, если запись через систему недоступна."
+            if dental else
+            "Если нужен ответ из внутренней системы, прочитать доступный статус или создать заявку через подтверждённую интеграцию."
+        )
+        record_system = "расписанию и системе записи" if dental else "системе учёта обращений"
+        return {
+            "scope": (
+                "Внедрить голосового ИИ-ассистента на части входящих звонков.\n"
+                f"1. Подключить пилотный маршрут в телефонии. ИИ распознаёт речь и определяет, относится ли обращение к пилоту.\n"
+                f"2. Для типовых обращений использовать утверждённые ответы на {routine}. {action}\n"
+                f"3. {handoff}\n"
+                "4. Сохранить исход звонка и причину перевода. Сдать тестовый маршрут, список сценариев и отчёт по звонкам."
+            ),
+            "goal": "Передать типовые звонки ИИ, сократить нагрузку операторов и стоимость обработки одного обращения.",
+            "data": (
+                "Для пилота нужны обезличенные расшифровки типовых звонков, журнал вызовов, "
+                f"утверждённые ответы и тестовый доступ к телефонии. Отдельно проверить доступ к {record_system}. "
+                "Состав доступов и возможность записи данных подтвердить перед подключением."
+            ),
+            "acceptance": (
+                "1. На контрольных звонках ИИ правильно определяет тему, отвечает по утверждённой базе и фиксирует результат операции.\n"
+                "2. При неподдерживаемом запросе, ошибке или просьбе клиента звонок передаётся человеку, а клиенту "
+                "сообщается фактический статус.\n"
+                "3. По сопоставимым периодам сравнить долю типовых звонков без оператора, стоимость обработки звонка "
+                "и минуты работы операторов. Пороги согласовать по исходному замеру."
+            ),
+            "subtask": "Обезличить примеры звонков, разметить темы и подготовить тестовые сценарии с ожидаемым результатом.",
+        }
+    return {
+        "scope": (
+            "Внедрить ИИ-ассистента для одного повторяющегося этапа описанного процесса.\n"
+            "1. Определить типовой вход и согласовать с сотрудником ожидаемый результат на примерах.\n"
+            "2. Подключить модель к утверждённым примерам и инструкциям. ИИ определяет тип операции, "
+            "заполняет черновик результата и показывает исходные сведения для сверки.\n"
+            "3. Сотрудник подтверждает или исправляет черновик перед записью в рабочую систему. "
+            "Пустые или неоднозначные входные данные направляются на ручную обработку.\n"
+            "4. Сдать работающий прототип, контрольные примеры и журнал подтверждений и исправлений."
+        ),
+        "goal": "Сократить ручное время на типовую операцию при сохранении проверяемости результата.",
+        "data": (
+            "Собрать обезличенные примеры исходных операций и правильных результатов. "
+            "Уточнить источник входных данных и способ записи подтверждённых результатов перед подключением."
+        ),
+        "acceptance": (
+            "1. На контрольных примерах ИИ создаёт черновик в согласованном формате, а сотрудник может его исправить.\n"
+            "2. Для неполных или неоднозначных данных система открывает ручную проверку и сохраняет исходный материал.\n"
+            "3. Сравнить время и расходы на операцию до и после пилота и долю черновиков, требующих исправления."
+        ),
+        "subtask": "Разметить обезличенные примеры и составить тестовую выборку с ожидаемыми результатами.",
+    }
+
+
+PROPOSAL_NUMBER = re.compile(r"(?<!\w)\d+(?:[ \xa0]\d{3})*(?:[.,]\d+)?(?!\w)")
+
+
+def checked_proposal(text, allowed_numbers):
+    text = re.sub(r"[ \t]+(?=\d{1,2}\.\s+[А-ЯA-ZЁ])", "\n", text)
+    lines = []
+    for line in text.splitlines():
+        marker = re.match(r"\s*\d{1,2}\.\s+", line)
+        prefix = marker[0] if marker else ""
+        content = line[len(prefix):]
+        sentences = re.split(r"(?<=[.!?])\s+(?=[А-ЯA-ZЁ])", content)
+        kept = [
+            sentence for sentence in sentences
+            if sentence and all("".join(number.split()) in allowed_numbers for number in PROPOSAL_NUMBER.findall(sentence))
+        ]
+        if kept:
+            lines.append(prefix + " ".join(kept))
+    return "\n".join(lines)
+
+
+def draft_pilot(answers, suggestions=None):
+    problem = answers["problem"]
+    process = answers.get("process", "")
+    proposal = suggested_pilot(problem, process)
+    if suggestions:
+        allowed_numbers = {
+            "".join(number.split())
+            for value in answers.values() if isinstance(value, str)
+            for number in PROPOSAL_NUMBER.findall(value)
+        }
+        proposal.update({
+            key: checked for key, text in suggestions.items()
+            if key in proposal and (checked := checked_proposal(text, allowed_numbers))
+        })
+    baseline = answers.get("baseline", "")
+    time_spent, money_spent = answers.get("time_spent", ""), answers.get("money_spent", "")
+    costs = f"Время сейчас — {time_spent or 'пока не оценено'}.\nРасходы сейчас — {money_spent or 'пока не оценены'}."
+    measurement = baseline or "Замерить исходное значение по времени и расходам до начала работ."
+    data = proposal["data"]
+    if known_data := answers.get("data"):
+        data = f"Уже есть — {known_data}\n\n{data}"
+    subtask = "" if answers.get("independent") is False else answers.get("subtask_hint") or proposal["subtask"]
+    scope = f"{proposal['scope']}\n\nИсходная проблема — {problem}"
+    if process and process != problem:
+        scope += f"\nТекущий процесс — {process}"
     draft = {
-        "scope": f"Разобрать проблему: {answers['problem']}\nТекущий процесс: {process}",
-        "baseline": baseline,
-        "goal": goal,
+        "scope": scope,
+        "baseline": f"{costs}\n{measurement}" if measurement not in (time_spent, money_spent) else costs,
+        "goal": answers.get("goal") or proposal["goal"],
         "data": data,
-        "acceptance": f"Сравнить результат с исходной метрикой на согласованной выборке. Цель: {goal}",
+        "acceptance": proposal["acceptance"],
         "subtask": subtask,
     }
-    model = model if model is not None else DiagnosticModel()
-    if not model.configured:
-        return draft, LOCAL_LABEL
-
-    fields = {key: {"type": "string"} for key in ("scope", "acceptance", "subtask")}
-    result = model.complete([
-        {"role": "system", "content": (
-            "Составь короткое техническое задание для ИТ-пилота на русском и верни JSON по схеме. "
-            "scope — что сделать. acceptance — как проверить заявленную цель по доступным данным. "
-            "Если исходная метрика пуста, первым шагом включи замер. "
-            "subtask — узкая подзадача с проверяемым результатом, только если independent=true. "
-            "Используй только факты из ответов заказчика. Не придумывай сроки, данные, выборки и показатели."
-        )},
-        {"role": "user", "content": json.dumps(answers, ensure_ascii=False)},
-    ], fields, "diagnostic_draft", 1800)
-    if result is None:
-        return draft, OFFLINE_LABEL
-
-    editable = ("scope", "acceptance", "subtask") if independent else ("scope", "acceptance")
-    for key in editable:
-        if result[key]:
-            draft[key] = result[key][:2500]
-    return draft, YANDEX_LABEL
+    return {key: value[:2500] for key, value in draft.items()}
 
 
 def describe_project(material):

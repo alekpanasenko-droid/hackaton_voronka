@@ -155,7 +155,9 @@ function Landing({ register, lastRole }) {
         <h1>Сначала микропилот.<br /><span>Потом договор.</span></h1>
         <p className="pilot-lead">Площадка для компаний, специалистов и ИТ-команд Кубани. Согласуйте небольшую задачу, проверьте результат с наставником и примите работу.</p>
         <div className="pilot-hero-actions">
-          <a className="pilot-button pilot-primary" href="#pilot-demo">Выбрать роль</a>
+          <Button className="pilot-primary" onClick={() => register(role.id)}>
+            {role.id === 'customer' ? 'Описать проблему' : role.action}
+          </Button>
           <a className="pilot-text-link" href="#pilot-process">Как это работает <ArrowUpRight size={16} aria-hidden="true" /></a>
         </div>
         <div id="pilot-demo" className="pilot-demo-window">

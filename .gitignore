@@ -6,3 +6,4 @@ node_modules/
 .micropilot/
 .env
 .env.*
+!.env.example

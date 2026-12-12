@@ -71,9 +71,9 @@ def valid_url(value, *, github=False):
     ) and all(part not in {".", ".."} for part in url.path.strip("/").split("/"))
 
 
-def field(label, value="", *, key=None, multiline=False, placeholder=None):
+def field(label, value="", *, key=None, multiline=False, placeholder=None, height=100):
     if multiline:
-        return st.text_area(label, value=value, key=key, height=100, max_chars=MAX_TEXT, placeholder=placeholder).strip()
+        return st.text_area(label, value=value, key=key, height=height, max_chars=MAX_TEXT, placeholder=placeholder).strip()
     return st.text_input(label, value=value, key=key, max_chars=MAX_LINE, placeholder=placeholder).strip()
 
 
