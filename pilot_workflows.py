@@ -1,11 +1,13 @@
 import re
+import logging
 from urllib.parse import urlsplit
 
 import streamlit as st
 
+from customer_portal import number_value, session_owner
+from matching import SKILLS, infer_skills
+from pilot_store import DatabaseError, PilotStore
 
-EXAMPLE_PROBLEM = "Теряем 15% пользователей при переходе на сайт"
-NEEDS_DETAIL = "Требует уточнения"
 TEAM_FORMAT = "В составе команды"
 PET_EXAMPLE = (
     "Демо-проект проверяет, открываются ли страницы из списка ссылок, "
@@ -40,10 +42,6 @@ def metric_row(items):
                 st.metric(label, value, help=help_text)
 
 
-def valid_email(value):
-    return bool(re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value))
-
-
 def valid_github_url(value):
     try:
         url = urlsplit(value)
@@ -57,143 +55,18 @@ def valid_github_url(value):
     )
 
 
-def fill_customer_example():
-    st.session_state.customer_company = "Кубань Онлайн (демо)"
-    st.session_state.customer_email = "team@example.com"
-    st.session_state.customer_problem = EXAMPLE_PROBLEM
-
-
-def customer_form():
-    st.info("Это демонстрационная регистрация. Используйте вымышленные данные.")
-    st.button("Заполнить демо-примером", on_click=fill_customer_example)
-    with st.form("customer_registration"):
-        company = st.text_input("Название компании", key="customer_company")
-        email = st.text_input("Рабочая почта", placeholder="team@example.com", key="customer_email")
-        problem = st.text_area("Описание проблемы", placeholder=EXAMPLE_PROBLEM, key="customer_problem")
-        if not st.form_submit_button("Создать кабинет компании", type="primary"):
-            return None
-
-    company, email, problem = (value.strip() for value in (company, email, problem))
-    if not company or not problem:
-        st.error("Укажите название компании и опишите проблему.")
-    elif not valid_email(email):
-        st.error("Введите рабочую почту в формате name@example.com.")
-    else:
-        registration = {"company": company, "email": email, "problem": problem}
-        st.session_state.customer_profile = registration
-        return registration
-    return None
-
-
-def customer_draft(profile):
-    is_example = profile["problem"].casefold().rstrip(".") == EXAMPLE_PROBLEM.casefold()
-    goal = (
-        "Найти этап, на котором теряются пользователи, и согласовать целевую долю успешных переходов."
-        if is_example else "Согласовать измеримый результат пилота по описанной проблеме."
-    )
-    return {
-        "Цель": f"{goal}\nЦелевое значение: {NEEDS_DETAIL}.",
-        "Данные": (
-            f"Переход и период наблюдения: {NEEDS_DETAIL}.\n"
-            f"Доступные источники данных: {NEEDS_DETAIL}."
-            if is_example else f"Источники, период и исходная метрика: {NEEDS_DETAIL}."
-        ),
-        "Критерий приёмки": f"Сравнить результат с согласованным исходным значением. Порог, выборка и период проверки: {NEEDS_DETAIL}.",
-    }
-
-
-def customer_draft_editor(profile):
-    st.subheader("Черновик технического задания")
-    st.caption("Шаблонный демонстрационный черновик — ИИ-генерация здесь не подключена.")
-    draft = st.session_state.get("saved_pilot_draft") or customer_draft(profile)
-    with st.form("pilot_draft_form"):
-        updated = {
-            label: st.text_area(label, value, key=f"draft_{index}", height=100)
-            for index, (label, value) in enumerate(draft.items())
-        }
-        if st.form_submit_button("Сохранить черновик", type="primary"):
-            st.session_state.saved_pilot_draft = {
-                label: value.strip() or f"{NEEDS_DETAIL}." for label, value in updated.items()
-            }
-            st.success("Черновик сохранён в этой сессии.")
-
-
-def customer_workflow():
-    profile = st.session_state.get("customer_profile")
-    if not profile:
-        profile = customer_form()
-        if profile:
-            st.rerun()
-        return
-
-    st.title("Личный кабинет заказчика")
-    st.caption("Задачи, технические черновики и подбор исполнителей для компании.")
-    demo_status("customer", "Демо-профиль · проверка компании не подключена")
-    saved_draft = st.session_state.get("saved_pilot_draft")
-    metric_row([
-        ("Профиль компании", "Создан", "Данные доступны только в текущей демонстрационной сессии."),
-        ("Активная задача", "1", "Отображается пример задачи из вашей регистрации."),
-        ("Черновик ТЗ", "Сохранён" if saved_draft else "Готов к правке", "Черновик составлен по шаблону, не ИИ-моделью."),
-    ])
-
-    overview_tab, tasks_tab, matches_tab = st.tabs(["Обзор", "Задачи и ТЗ", "Исполнители и сделки"])
-    with overview_tab:
-        st.subheader("Текущий запрос компании")
-        with st.container(border=True):
-            st.caption("Проблема на языке бизнеса")
-            st.text(profile["problem"])
-            st.caption(f"Контакт для демонстрации: {profile['email']}")
-        st.markdown("#### Следующий шаг")
-        st.info("Уточните метрику и критерий приёмки в черновике ТЗ, затем обсудите состав пилота с исполнителем.")
-        st.caption("Верификация компании и внутренние переговоры пока не подключены.")
-
-    with tasks_tab:
-        st.subheader("Что важно уточнить по задаче")
-        st.caption("Пример вопросов, которые могут помочь перевести бизнес-проблему в измеримую задачу.")
-        st.markdown(
-            "1. На каком переходе теряются пользователи и какую страницу открывают?\n"
-            "2. За какой период получена исходная цифра?\n"
-            "3. Какие данные доступны: веб-аналитика, события или серверные логи?"
-        )
-        customer_draft_editor(profile)
-
-    with matches_tab:
-        st.subheader("Подходящие исполнители")
-        st.caption("Примеры карточек для демонстрации. Реальный поиск и ранжирование не подключены.")
-        candidate_columns = st.columns(2)
-        candidates = [
-            (
-                "Специалист по тестированию",
-                "Проверка ключевых переходов и оформление списка воспроизводимых ошибок.",
-                "Навыки: тестирование · аналитика событий",
-            ),
-            (
-                "Наставник и команда джунов",
-                "Команда может разделить диагностику, исправление и проверку результата.",
-                "Роли: аналитик · разработчик · тестировщик",
-            ),
-        ]
-        for column, (title, explanation, skills) in zip(candidate_columns, candidates):
-            with column, st.container(border=True):
-                st.markdown(f"#### {title}")
-                st.caption(skills)
-                st.write(explanation)
-                st.button("Перейти к исполнителю", disabled=True, key=f"customer_match_{title}")
-        st.warning("Внутренний чат, проверка исполнителей и договор через эскроу в прототипе не работают.")
-
-
 def contractor_form():
     st.info("Демо-форма исполнителя. Не указывайте реальные персональные или конфиденциальные данные.")
-    name = st.text_input("ФИО", key="contractor_name")
-    role = st.text_input("Рабочая роль", placeholder="Например, тестировщик", key="contractor_role")
-    stack = st.text_input("Стек", placeholder="Например, Python, pytest, SQL", key="contractor_stack")
-    work_format = st.selectbox("Формат работы", ["Самостоятельно", "Как ИП", TEAM_FORMAT], key="work_format")
-    team = st.text_input("К какой команде присоединиться", key="contractor_team") if work_format == TEAM_FORMAT else ""
+    name = st.text_input("ФИО", key="contractor_name", max_chars=120)
+    role = st.text_input("Рабочая роль", placeholder="Например, тестировщик", key="contractor_role", max_chars=120)
+    stack = st.text_input("Стек", placeholder="Например, Python, pytest, SQL", key="contractor_stack", max_chars=250)
+    work_format = st.selectbox("Формат работы", ["Самостоятельно", "Как ИП", TEAM_FORMAT, "ИТ-отдел"], key="work_format")
+    team = st.text_input("Название команды или отдела", key="contractor_team", max_chars=120) if work_format in {TEAM_FORMAT, "ИТ-отдел"} else ""
     if not st.button("Создать кабинет исполнителя", type="primary"):
         return None
 
     name, role, stack, team = (value.strip() for value in (name, role, stack, team))
-    if not name or not role or not stack or (work_format == TEAM_FORMAT and not team):
+    if not name or not role or not stack or (work_format in {TEAM_FORMAT, "ИТ-отдел"} and not team):
         st.error("Заполните ФИО, рабочую роль и стек. Для работы в команде укажите её название.")
         return None
 
@@ -219,7 +92,7 @@ def pet_project():
         help="Загруженный файл хранится только в памяти текущей демонстрационной сессии.",
     )
     st.button("Подставить демо-описание", on_click=fill_pet_description)
-    description = st.text_area("Описание проекта", saved.get("description", ""), key="pet_description")
+    description = st.text_area("Описание проекта", saved.get("description", ""), key="pet_description", max_chars=600)
     st.caption("Автоматическое описание проекта с помощью ИИ пока не подключено.")
     if st.button("Сохранить пет-проект"):
         if not valid_github_url(github.strip()):
@@ -290,6 +163,57 @@ def contractor_experience():
         st.info(f"Выбранный способ: {saved}")
 
 
+def contractor_pilot_workspace(profile):
+    st.subheader("Профиль в каталоге")
+    st.caption("Публикуйте вымышленные данные. Профиль и отмеченные навыки будут видны заказчикам в подборе.")
+    suggested = infer_skills(f"{profile['role']} {profile['stack']}")
+    with st.form("publish_contractor"):
+        skills = st.multiselect("Навыки для подбора", list(SKILLS), default=list(suggested), format_func=lambda skill: SKILLS[skill][0])
+        published = st.form_submit_button("Опубликовать или обновить профиль")
+    owner = session_owner()
+    try:
+        store = PilotStore()
+        if published:
+            if skills:
+                project = st.session_state.get("saved_pet_project", {})
+                kind = {TEAM_FORMAT: "Команда", "ИТ-отдел": "ИТ-отдел", "Как ИП": "ИП"}.get(profile["format"], "Самостоятельный специалист")
+                store.publish(owner, profile["team"] or profile["name"], kind, f"{profile['role']}. Стек: {profile['stack']}",
+                              skills, project.get("description", ""), project.get("url", ""),
+                              passed_testing_demo="testing" in skills and st.session_state.get("skill_passed") is True)
+                st.success("Профиль опубликован в каталоге.")
+            else:
+                st.error("Укажите хотя бы один навык для подбора.")
+        pilots = store.contractor_pilots(owner)
+        st.subheader("Назначенные пилоты")
+        if not pilots:
+            st.caption("Здесь появится пилот, когда заказчик выберет ваш профиль. Обновите вкладку повторным нажатием кнопки ниже.")
+        st.button("Обновить список пилотов")
+        for pilot in pilots:
+            with st.container(border=True):
+                st.text(pilot["company"])
+                st.text(pilot["brief"])
+                operator = "≤" if pilot["direction"] == "min" else "≥"
+                st.text(f"{pilot['metric']} {operator} {pilot['target']:g}")
+                if pilot["status"] == "active":
+                    with st.form(f"report_{pilot['id']}"):
+                        result = st.text_input("Фактическое значение KPI", max_chars=32)
+                        report = st.text_area("Краткий отчёт", max_chars=600)
+                        if st.form_submit_button("Передать на приёмку", type="primary"):
+                            if not report.strip():
+                                st.error("Опишите результат пилота.")
+                            else:
+                                try:
+                                    store.submit_report(owner, pilot["id"], number_value(result), report.strip())
+                                    st.rerun()
+                                except ValueError as error:
+                                    st.error(str(error))
+                else:
+                    st.caption({"submitted": "На приёмке", "accepted": "Принят", "rejected": "Отклонён"}[pilot["status"]])
+    except (DatabaseError, OSError) as error:
+        logging.getLogger(__name__).warning("Pilot storage unavailable (%s)", type(error).__name__)
+        st.error("Хранилище временно недоступно. Повторите действие чуть позже.")
+
+
 def contractor_workflow():
     profile = st.session_state.get("contractor_profile")
     if not profile:
@@ -310,7 +234,7 @@ def contractor_workflow():
         ("Формат работы", "Команда" if profile["format"] == TEAM_FORMAT else profile["format"], "Фриланс, ИП или присоединение к команде."),
     ])
 
-    overview_tab, projects_tab, skills_tab = st.tabs(["Обзор", "Портфолио и проекты", "Навыки и опыт"])
+    overview_tab, projects_tab, skills_tab, pilot_tab = st.tabs(["Обзор", "Портфолио и проекты", "Навыки и опыт", "Каталог и пилоты"])
     with overview_tab:
         st.subheader(f"Здравствуйте, {profile['name']}")
         with st.container(border=True):
@@ -324,7 +248,7 @@ def contractor_workflow():
         with opportunity_columns[1], st.container(border=True):
             st.markdown("##### Работа в команде")
             st.write("В командном формате можно подключаться к задачам под руководством наставника.")
-        st.caption("Реальные заявки, рейтинг и отклики пока не подключены.")
+        st.caption("Опубликовать профиль и открыть назначенные пилоты можно во вкладке «Каталог и пилоты».")
 
     with projects_tab:
         pet_project()
@@ -339,6 +263,9 @@ def contractor_workflow():
         skills_test()
         st.divider()
         contractor_experience()
+
+    with pilot_tab:
+        contractor_pilot_workspace(profile)
 
 
 def mentor_form():
@@ -447,7 +374,6 @@ def mentor_workflow():
 
 
 WORKFLOWS = {
-    "customer": ("Кабинет заказчика", customer_workflow),
     "contractor": ("Кабинет исполнителя", contractor_workflow),
     "mentor": ("Кабинет наставника", mentor_workflow),
 }

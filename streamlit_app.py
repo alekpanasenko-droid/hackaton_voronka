@@ -2,6 +2,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from customer_portal import handle_customer_event, portal_data
 from pilot_workflows import WORKFLOWS
 
 
@@ -37,11 +38,17 @@ else:
 
     result = landing(
         key="micropilot_home",
-        data={"lastRole": st.session_state.get("last_registration_role")},
+        data={
+            "lastRole": st.session_state.get("last_registration_role"),
+            "customer": portal_data() if active == "customer" else None,
+        },
         on_registration_change=lambda: None,
+        on_action_change=lambda: None,
     )
+    if active == "customer" and handle_customer_event(result.get("action")):
+        st.rerun()
     role = result.get("registration")
-    if isinstance(role, str) and role in WORKFLOWS:
+    if active != "customer" and isinstance(role, str) and (role == "customer" or role in WORKFLOWS):
         st.session_state.open_workflow = role
         st.session_state.last_registration_role = role
         st.rerun()

@@ -2,10 +2,8 @@ import React, { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowUpRight, Check, ChevronDown, ClipboardList, CircleHelp, LayoutDashboard, ListTodo, Users } from 'lucide-react';
 import { roles } from './roles';
-
-function Button({ children, className = '', ...props }) {
-  return <button type="button" className={`pilot-button ${className}`} {...props}>{children}</button>;
-}
+import { BrandMark, Button } from './controls';
+import { CustomerPortal } from './customer-portal';
 
 function ExpandableText({ id, className, label, children }) {
   const [open, setOpen] = useState(false);
@@ -156,7 +154,7 @@ function Landing({ register, lastRole }) {
 
   return <main className="pilot" data-role={role.id} lang="ru">
     <header className="pilot-header pilot-frame">
-      <a className="pilot-brand" href="#top" aria-label="Микропилот — на главную"><span className="pilot-mark" aria-hidden="true"><i /><i /><i /></span>Микропилот</a>
+      <a className="pilot-brand" href="#top" aria-label="Микропилот — на главную"><BrandMark />Микропилот</a>
       <span className="pilot-region">ИТ-проекты Кубани</span>
       <nav className="pilot-nav" aria-label="Основная навигация">
         <a href="#pilot-details">Возможности</a>
@@ -199,5 +197,7 @@ export default function mount({ parentElement, data, setTriggerValue }) {
     root = createRoot(element);
     roots.set(element, root);
   }
-  root.render(<Landing lastRole={data?.lastRole} register={(role) => setTriggerValue('registration', role)} />);
+  root.render(data?.customer
+    ? <CustomerPortal data={data.customer} send={(action) => setTriggerValue('action', action)} />
+    : <Landing lastRole={data?.lastRole} register={(role) => setTriggerValue('registration', role)} />);
 }
