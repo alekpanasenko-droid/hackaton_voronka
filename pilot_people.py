@@ -85,6 +85,45 @@ def pet_project(view):
                 st.link_button("Открыть материалы проекта", saved["demo"])
 
 
+def portfolio_projects(view, identity):
+    st.subheader("Добавленные проекты")
+    projects = view.data.get("portfolio_projects", {}).get(identity, [])
+    with st.expander("Добавить проект"):
+        source = st.radio("Способ добавления", ["По ссылке", "Вручную"], horizontal=True,
+                          key=f"portfolio-source-{identity}")
+        external = source == "По ссылке"
+        with st.form(f"portfolio-project-{identity}-{len(projects)}"):
+            title = field("Название проекта")
+            url = ""
+            if external:
+                url = st.text_input("Ссылка на проект", placeholder="https://", max_chars=2048).strip()
+            description = field(
+                "Описание (необязательно)" if external else "Описание проекта",
+                multiline=True,
+                placeholder="Какая была задача, что вы сделали и какой результат получили",
+            )
+            if st.form_submit_button("Сохранить проект", type="primary"):
+                if not title:
+                    st.error("Укажите название проекта.")
+                elif external and not valid_url(url):
+                    st.error("Введите полную ссылку на проект, начиная с https://.")
+                elif not external and not description:
+                    st.error("Опишите проект и свой вклад.")
+                else:
+                    project = {"title": title, "description": description, "url": url}
+                    view.change(
+                        lambda data: data.setdefault("portfolio_projects", {}).setdefault(identity, []).append(project),
+                        "Проект добавлен в портфолио.",
+                    )
+    for project in reversed(projects):
+        with st.container(border=True):
+            st.text(project["title"], width="stretch")
+            if project["description"]:
+                st.text(project["description"], width="stretch")
+            if project["url"]:
+                st.link_button("Открыть проект на платформе", project["url"])
+
+
 def practical_test(view):
     st.subheader("Практическая проверка")
     st.write("По кодам ответа найдите все ошибочные переходы (400 и выше) и вычислите их долю.")
@@ -167,6 +206,7 @@ def contractor_workflow(view):
             else:
                 st.caption("Вымышленный исполнитель из демокаталога с результатами входной проверки или ревью.")
         elif section == "Портфолио":
+            portfolio_projects(view, identity)
             if identity == "contractor":
                 pet_project(view)
             st.subheader("Коммерческие кейсы")
