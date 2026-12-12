@@ -109,8 +109,12 @@
 }
 .pilot-header-inner { @apply flex items-center; min-height: 53px; gap: clamp(12px, 3vw, 32px); }
 .pilot .pilot-brand { @apply inline-flex items-center gap-2; color: var(--ink); font-size: 16px; font-weight: 650; text-decoration: none; white-space: nowrap; padding: 0; }
-.pilot-mark { position: relative; width: 19px; height: 19px; border: 1.7px solid currentColor; border-radius: 50%; flex: none; }
-.pilot-mark::after { content: ""; position: absolute; width: 7px; height: 7px; right: -3px; top: 2px; border-radius: 50%; background: var(--blue); }
+.pilot-mark {
+  @apply block shrink-0;
+  width: 54px;
+  height: 22px;
+  background: url("app/static/rezonans-mark.png") center / contain no-repeat;
+}
 .pilot-nav { @apply flex items-center; gap: clamp(16px, 2.4vw, 28px); margin-left: auto; }
 .pilot-nav a { color: var(--muted); font-size: 14px; text-decoration: none; }
 .pilot-nav a:hover, .pilot-text-link:hover, .pilot-back:hover { color: var(--link); text-decoration: underline; text-underline-offset: .24em; }

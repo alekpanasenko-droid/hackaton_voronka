@@ -1,6 +1,7 @@
 import re
 from base64 import b64encode
 from datetime import datetime, timezone
+from pathlib import Path
 
 from pilot_catalog import checked_case
 from pilot_esia import demo_esia
@@ -11,6 +12,8 @@ from pilot_sandbox import REVIEW_ITEMS
 
 EGRUL_UPLOAD_LIMIT_MB = 5
 EGRUL_INVITATION_REQUIRED = "Чтобы приглашать исполнителей в демо, загрузите выписку ЕГРЮЛ в разделе «Профиль»."
+DEMO_COMPANY_INN = "1234567890"
+DEMO_EXTRACT_PATH = Path(__file__).with_name("static") / "demo-egrul.pdf"
 
 
 class PilotError(ValueError):
@@ -78,6 +81,15 @@ def submit_company_extract(document, inn, filename, content):
     }}
 
 
+def create_demo_customer(document):
+    pdf = DEMO_EXTRACT_PATH.read_bytes()
+    document["profiles"]["customer"] = {
+        "company": "Кубань Онлайн", "email": "team@example.com", "inn": DEMO_COMPANY_INN,
+    }
+    submit_company_extract(document, DEMO_COMPANY_INN, DEMO_EXTRACT_PATH.name, pdf)
+    company_extract(document)["demo"] = True
+
+
 def invite(document, candidate):
     require(company_extract(document), EGRUL_INVITATION_REQUIRED)
     require(not document["pilot"], "По заявке уже выбрана сделка.")
@@ -87,14 +99,24 @@ def invite(document, candidate):
     document["offers"][candidate] = {"match": match, "messages": [], "reply": ""}
 
 
+def invitation_chat_closed_reason(document, candidate):
+    offer = document["offers"].get(candidate)
+    if not offer:
+        return "Чат доступен после отправки приглашения."
+    if offer["reply"] == "declined":
+        return "Исполнитель отклонил приглашение."
+    if document["pilot"] and document["pilot"]["candidate"] != candidate:
+        return "Обсуждение завершено. Выбран другой исполнитель."
+    return ""
+
+
 def post_message(document, candidate, actor, message):
     role, identity = actor
     offer = document["offers"].get(candidate)
     require(offer and actor in {("customer", "customer"), ("contractor", candidate)},
             "Чат доступен участникам приглашения.")
-    require(offer["reply"] == "accepted", "Чат откроется после принятия приглашения.")
-    require(not document["pilot"] or document["pilot"]["candidate"] == candidate,
-            "Обсуждение завершено. Выбран другой исполнитель.")
+    reason = invitation_chat_closed_reason(document, candidate)
+    require(not reason, reason)
     body = message.strip()
     require(body, "Введите сообщение.")
     offer["messages"].append({"role": role, "author": identity, "body": body, "at": timestamp()})

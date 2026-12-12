@@ -1,8 +1,8 @@
 import streamlit as st
 
 from pilot_domain import (
-    STAGES, accept_work, agree_terms, assign_work, post_message, refund, release, request_revision,
-    reserve, review_work, save_terms, submit_work,
+    STAGES, accept_work, agree_terms, assign_work, invitation_chat_closed_reason, post_message, refund, release,
+    request_revision, reserve, review_work, save_terms, submit_work,
 )
 from pilot_matching import candidates
 from pilot_payments import DEFAULT_MENTOR_PERCENT, estimate, money
@@ -20,16 +20,14 @@ DEMO_RESULT = {
 
 def chat(view, candidate, actor):
     offer = view.data["offers"][candidate]
-    pilot = view.data["pilot"]
-    accepted = offer["reply"] == "accepted"
-    if not accepted and not offer["messages"]:
+    active = not invitation_chat_closed_reason(view.data, candidate)
+    if not active and not offer["messages"]:
         return
-    active = accepted and (not pilot or pilot["candidate"] == candidate)
     if active:
         label = "Открыть чат с исполнителем" if actor[0] == "customer" else "Открыть чат с заказчиком"
     else:
         label = "История переписки"
-    with st.expander(label):
+    with st.expander(label, expanded=active):
         st.caption("Сообщения видны участникам приглашения в этом демо-пространстве.")
         for message in offer["messages"]:
             with st.chat_message("user" if message["role"] == "customer" else "assistant",

@@ -4,8 +4,10 @@ from urllib.parse import urlsplit
 
 import streamlit as st
 
+from pilot_config import RATING
 from pilot_domain import PilotError, verified, verify
 from pilot_esia import OUTCOME_LABELS, ORGANIZATION_FORMATS, VERIFICATION_LABELS
+from pilot_matching import EXPERIENCE_TYPES, evidence_category, experience_breakdown
 from pilot_storage import StaleWorkspace
 
 
@@ -115,6 +117,92 @@ def evidence_list(evidence):
                 st.text(item["detail"])
             if item.get("url"):
                 st.link_button("Открыть источник", item["url"])
+
+
+EXPERIENCE_STYLE = """
+<style>
+.experience-rating {
+    --test: #1d4ed8;
+    --case: #0f766e;
+    --pilot: #9f1239;
+    --track: color-mix(in srgb, currentColor 12%, transparent);
+    border: 1px solid var(--track);
+    border-radius: 12px;
+    padding: clamp(14px, 3vw, 22px);
+}
+.experience-rating .rating-top { display: flex; align-items: baseline; justify-content: space-between;
+    flex-wrap: wrap; column-gap: 12px; }
+.experience-rating .rating-top h4 { padding: 0; margin: 0; font-size: 1rem; }
+.experience-rating .rating-total { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.experience-rating .rating-total strong { font-size: 1.65rem; }
+.experience-rating .rating-track { display: flex; height: 12px; margin: 12px 0 16px;
+    border-radius: 6px; overflow: hidden; background: var(--track); }
+.experience-rating .rating-track span { background: var(--category); }
+.experience-rating .rating-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 12px 16px; }
+.experience-rating .rating-item { border-block-start: 2px solid var(--category); padding-block-start: 7px; }
+.experience-rating .rating-item.is-current { background: color-mix(in srgb, var(--category) 8%, transparent);
+    box-shadow: inset 0 0 0 1px var(--track); padding-inline: 8px; }
+.experience-rating .rating-label { display: block; font-size: .875rem; }
+.experience-rating .rating-count { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.experience-rating .rating-formula { display: block; font-size: .82rem; }
+.experience-rating .rating-limit { margin: 12px 0 0; font-size: .875rem; }
+</style>
+"""
+
+
+def experience_rating(evidence, *, selected=None):
+    breakdown = experience_breakdown(evidence)
+    total = sum(count * points for _, _, count, points in breakdown)
+    score = min(total, RATING.maximum)
+    scale = max(total, RATING.maximum)
+    segments = "".join(
+        f'<span style="--category:var(--{kind});width:{100 * count * points / scale:.2f}%"></span>'
+        for kind, _, count, points in breakdown if count
+    )
+    legend = "".join(
+        f'<div class="rating-item{" is-current" if kind == selected else ""}" style="--category:var(--{kind})">'
+        f'<span class="rating-label">{label}</span>'
+        f'<strong class="rating-count">{count}</strong>'
+        f'<span class="rating-formula">{count} × {points} = {count * points} баллов</span></div>'
+        for kind, label, count, points in breakdown
+    )
+    limit = f'<p class="rating-limit">Начислено {total} баллов, показан максимум рейтинга.</p>' if total > score else ""
+    st.html(
+        f'{EXPERIENCE_STYLE}<section class="experience-rating" aria-label="Рейтинг подтверждённого опыта">'
+        f'<div class="rating-top"><h4>Подтверждённый опыт</h4>'
+        f'<span class="rating-total"><strong>{score}</strong> из {RATING.maximum} баллов</span></div>'
+        f'<div class="rating-track" aria-hidden="true">{segments}</div>'
+        f'<div class="rating-legend">{legend}</div>{limit}</section>'
+    )
+
+
+def candidate_portfolio(profile, projects, *, key):
+    evidence = profile["evidence"]
+    rating = st.container()
+    work = evidence + [
+        {"title": project["title"], "detail": project.get("description", ""),
+         "url": project.get("url", ""), "source": "Добавлено исполнителем", "verified": False}
+        for project in projects
+    ]
+    st.markdown("#### Портфолио")
+    if not work:
+        with rating:
+            experience_rating(evidence)
+        st.caption("Исполнитель пока не добавил работы.")
+        return
+    by_type = {kind: [] for kind in (*EXPERIENCE_TYPES, "pending")}
+    for item in work:
+        by_type[evidence_category(item)].append(item)
+    labels = {"all": "Все", "test": "Проверки", "case": "Кейсы", "pilot": "Пилоты", "pending": "На проверке"}
+    counts = {"all": len(work), **{kind: len(items) for kind, items in by_type.items()}}
+    selected = st.segmented_control(
+        "Фильтр портфолио", [kind for kind in labels if counts[kind]], default="all",
+        format_func=lambda kind: f"{labels[kind]} · {counts[kind]}", key=key,
+    )
+    with rating:
+        experience_rating(evidence, selected=selected)
+    evidence_list(by_type.get(selected, work))
 
 
 def verification_panel(view, role):

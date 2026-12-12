@@ -1,8 +1,16 @@
 import math
+from collections import Counter
 
 from pilot_ai import PilotAI, skills_in
-from pilot_catalog import CATALOG, checked_case
+from pilot_catalog import ACCEPTED_PILOT, CATALOG, SKILL_CHECK, checked_case
 from pilot_config import RATING
+
+
+EXPERIENCE_TYPES = {
+    "test": ("Проверки навыков", RATING.skill_test),
+    "case": ("Проверенные кейсы", RATING.reviewed_case),
+    "pilot": ("Принятые пилоты", RATING.commercial_case),
+}
 
 
 def candidates(document):
@@ -17,7 +25,7 @@ def candidates(document):
         if skill_test.get("passed"):
             skills.add("Тестирование")
             evidence.append(checked_case("Контрольная выборка переходов", ["Тестирование"],
-                                         skill_test["summary"], "Демо-проверка навыка"))
+                                         skill_test["summary"], SKILL_CHECK))
         if pet:
             evidence.append({
                 "title": "Пет-проект на GitHub", "skills": skills_in(project_text), "detail": pet["description"],
@@ -29,11 +37,19 @@ def candidates(document):
     return entries
 
 
+def evidence_category(item):
+    if not item["verified"]:
+        return "pending"
+    return {SKILL_CHECK: "test", ACCEPTED_PILOT: "pilot"}.get(item["source"], "case")
+
+
+def experience_breakdown(evidence):
+    counts = Counter(map(evidence_category, evidence))
+    return [(kind, label, counts[kind], points) for kind, (label, points) in EXPERIENCE_TYPES.items()]
+
+
 def evidence_rating(evidence):
-    points = {"Демо-проверка навыка": RATING.skill_test, "Приёмка демо-пилота": RATING.commercial_case}
-    return min(RATING.maximum, sum(
-        points.get(item["source"], RATING.reviewed_case) for item in evidence if item["verified"]
-    ))
+    return min(RATING.maximum, sum(count * points for _, _, count, points in experience_breakdown(evidence)))
 
 
 def cosine(left, right):

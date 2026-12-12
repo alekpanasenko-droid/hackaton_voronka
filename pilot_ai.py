@@ -9,6 +9,7 @@ from collections import Counter
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+from pilot_catalog import VOICE
 from pilot_config import setting
 
 
@@ -19,6 +20,7 @@ SKILLS = {
     "Веб-разработка": r"веб|сайт|фронтенд|бэкенд|разработ|react|javascript|django|api\b|редирект",
     "Данные и SQL": r"postgres|sql\b|etl\b|сверк|выгруз|таблиц|csv\b|дашборд|данн",
     "Автоматизация": r"автомат|python|скрипт|рутин|обработ|интеграц|синхрон",
+    VOICE: r"голосов|телефони|обзвон|колл[\s-]*центр|звонк|позвон|телефонн",
 }
 
 
@@ -103,8 +105,33 @@ class PilotAI:
         return [local_embedding(text) for text in texts], "Локальные демо-эмбеддинги"
 
 
-def suggested_pilot(problem, process):
-    description = f"{problem} {process}"
+def suggested_pilot(problem, process, goal=""):
+    description = f"{problem} {process} {goal}"
+    if re.search(r"исходящ|обзвон", description, re.IGNORECASE) and re.search(
+        r"\bзапис[ьеия]|визит|встреч", description, re.IGNORECASE
+    ):
+        return {
+            "scope": (
+                "Проверить голосового бота на исходящих звонках для подтверждения записи.\n"
+                "1. Взять из CRM согласованный список и разделить сопоставимые записи между оператором и ботом.\n"
+                "2. Бот напоминает о визите и просит подтвердить запись. Ответ и статус звонка сохраняются в CRM.\n"
+                "3. Просьбы о переносе, жалобы и непонятные ответы передаются оператору вместе с итогом звонка.\n"
+                "4. Сдать журнал исходящих звонков, сводку результатов и расчёт нагрузки и затрат."
+            ),
+            "goal": "Сохранить долю подтверждённых записей и измерить, сколько работы и затрат останется у операторов.",
+            "data": (
+                "Список записей для обзвона, журнал звонков и отметки операторов. "
+                "Проверить тестовый доступ к CRM для чтения списка, записи исхода и постановки задачи оператору."
+            ),
+            "acceptance": (
+                "Сравнить долю подтверждённых записей, точность статусов и минуты ручной работы в двух группах, "
+                "включая недозвоны, повторные звонки и передачу оператору. "
+                "Пересчитать нагрузку по часам, включая пики. "
+                "Сопоставить годовой бюджет с затратами на операторов, телефонию, бота и поддержку. "
+                "Отдельно показать разовое внедрение и затраты первого года."
+            ),
+            "subtask": "Сверить выборку исходов звонков со статусами записей и подготовить список расхождений.",
+        }
     if re.search(r"колл[\s-]*центр|контакт[\s-]*центр|звон\w+|вызов\w+|телефони\w+", description, re.IGNORECASE):
         dental = bool(re.search(r"стоматолог\w*|зубн\w*", description, re.IGNORECASE))
         routine = (
@@ -171,7 +198,7 @@ def suggested_pilot(problem, process):
     }
 
 
-PROPOSAL_NUMBER = re.compile(r"(?<!\w)\d+(?:[ \xa0]\d{3})*(?:[.,]\d+)?(?!\w)")
+PROPOSAL_NUMBER = re.compile(r"(?<!\w)\d+(?:[ \xa0\u202f]\d{3})*(?:[.,]\d+)?(?!\w)")
 
 
 def checked_proposal(text, allowed_numbers):
@@ -194,7 +221,7 @@ def checked_proposal(text, allowed_numbers):
 def draft_pilot(answers, suggestions=None):
     problem = answers["problem"]
     process = answers.get("process", "")
-    proposal = suggested_pilot(problem, process)
+    proposal = suggested_pilot(problem, process, answers.get("goal", ""))
     if suggestions:
         allowed_numbers = {
             "".join(number.split())

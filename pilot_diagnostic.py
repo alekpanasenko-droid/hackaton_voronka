@@ -84,7 +84,7 @@ CLAUSE_BREAK = re.compile(
     r"данны\w+|можно|отдельно|замер\w+|выгруз\w+)\b)", re.IGNORECASE,
 )
 FACT_CUES = {
-    "goal": re.compile(r"\b(?:хотим|хочу|цель|желаем|добиться|довести)\b|(?:^|\bнужно\s+|\bнадо\s+)"
+    "goal": re.compile(r"\b(?:хотим|хочу|цель|желаем|добиться|довести|уложиться)\b|(?:^|\bнужно\s+|\bнадо\s+)"
                        r"(?:снизить|сократить|увеличить|повысить|уменьшить|автоматизировать|ускорить)\b", re.IGNORECASE),
     "baseline": re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:%|процент\w*|час\w*|минут\w*|секунд\w*|"
                            r"ошиб\w*|заяв\w*|дн(?:я|ей)\b)", re.IGNORECASE),
@@ -106,7 +106,7 @@ SUBTASK_NO = re.compile(r"\b(?:нельзя|невозможно|не получ
                         r"^нет(?:\b|$)", re.IGNORECASE)
 SHORT_YES_NO = re.compile(r"^(да|нет|можно|нельзя)\b", re.IGNORECASE)
 NO_SUBTASK_ANSWER = re.compile(r"\b(?:не знаю|не уверен\w*|не понятно|непонятно)\b", re.IGNORECASE)
-AMOUNT = r"(?<!\w)(?:(?:примерно|около|порядка|до)\s+)?(?:\d+(?:[ \xa0]\d{3})*(?:[.,]\d+)?|один|два|две|три|четыре|пять|полтора|полторы)"
+AMOUNT = r"(?<!\w)(?:(?:примерно|около|порядка|до)\s+)?(?:\d+(?:[ \xa0\u202f]\d{3})*(?:[.,]\d+)?|один|два|две|три|четыре|пять|полтора|полторы)"
 PERIOD = r"(?:\s+(?:в|за|на|каждую|каждый)\s+(?:день|недел\w*|месяц\w*|год\w*|смен\w*|заказ\w*|заявк\w*))?"
 EXPENSE_CUES = {
     "time_spent": re.compile(AMOUNT + r"\s*(?:час\w*|минут\w*|секунд\w*|рабоч\w*\s+дн\w*|дней|дня|день)\b" + PERIOD, re.IGNORECASE),
@@ -211,7 +211,10 @@ def message_facts(message, asked=None):
             if field == "baseline" and expenses and "%" not in text:
                 field = "process" if FACT_CUES["process"].search(text) else None
             if field:
-                facts[field] = text
+                if field == "goal" and field in facts:
+                    facts[field] += f"\n{text}"
+                else:
+                    facts[field] = text
             elif not expenses:
                 remaining.append(text)
             if field == "baseline" and FACT_CUES["process"].search(text):

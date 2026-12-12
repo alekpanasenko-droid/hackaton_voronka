@@ -2,14 +2,14 @@ import streamlit as st
 
 from pilot_ai import SKILLS, describe_project
 from pilot_catalog import CATALOG, MENTOR, MENTOR_EVIDENCE, QA
-from pilot_config import RATING
 from pilot_domain import respond, update_team, verified_experience
-from pilot_matching import candidates, evidence_rating
+from pilot_matching import candidates
 from pilot_payments import money
 from pilot_sandbox import PRACTICE, grade_sample, new_holdout, sample_csv
 from pilot_trade_ui import chat, trade
 from pilot_widgets import (
-    add_evidence, cabinet_navigation, edit_profile, evidence_list, field, valid_url, value, verification_panel,
+    add_evidence, cabinet_navigation, edit_profile, evidence_list, experience_rating, field, valid_url, value,
+    verification_panel,
 )
 
 
@@ -216,6 +216,7 @@ def contractor_workflow(view):
         st.text(f"{profile['name']} · {profile['level']}")
         if section == "profile":
             value("Роль и навыки", f"{profile['role']} · {', '.join(profile['skills'])}")
+            experience_rating(profile["evidence"])
             if identity == "contractor":
                 value("Стек", profile["stack"])
                 value("Формат работы", " · ".join(filter(None, (profile["format"], profile["team"]))))
@@ -238,8 +239,7 @@ def contractor_workflow(view):
                 add_evidence(view, "contractor", ["Публичный кейс", "Обезличенный кейс", "Рекомендация", "Внешний рейтинг"],
                              profile["skills"])
             st.subheader("Источники и рейтинг")
-            st.text(f"{RATING.label} · {evidence_rating(profile['evidence'])} / {RATING.maximum}")
-            st.caption("Баллы дают пройденные тесты, кейсы после ревью и результаты принятых пилотов.")
+            experience_rating(profile["evidence"])
             evidence_list(profile["evidence"])
         elif section == "invitations":
             contractor_invitations(view, identity)
