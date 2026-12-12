@@ -7,7 +7,7 @@
     python -m pip install -r requirements.txt
     python -m streamlit run streamlit_app.py
 
-Главная собрана на React и Tailwind CSS. Готовые файлы в ui/dist позволяют запускать Streamlit без Node.js. Для пересборки выполните npm ci и npm run build.
+Главная, навигация кабинетов, шкала сделки и разбивка оплаты собраны на React и Tailwind CSS. Формы и действия в кабинетах работают через виджеты Streamlit. Готовые файлы в ui/dist позволяют запускать приложение без Node.js. Для пересборки выполните npm ci и npm run build.
 
 ## Демо-пилот
 

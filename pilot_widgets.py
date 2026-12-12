@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import streamlit as st
@@ -11,6 +12,15 @@ from pilot_storage import StaleWorkspace
 ROLE_NAMES = {"customer": "Заказчик", "contractor": "Подрядчик", "mentor": "Наставник"}
 MAX_LINE = 160
 MAX_TEXT = 2500
+INTERFACE_DIST = Path(__file__).parent / "ui" / "dist"
+
+render_interface = st.components.v2.component(
+    "micropilot_interface",
+    html='<div class="pilot-root"></div>',
+    css=(INTERFACE_DIST / "landing.css").read_text(encoding="utf-8"),
+    js=(INTERFACE_DIST / "landing.js").read_text(encoding="utf-8"),
+    isolate_styles=False,
+)
 
 
 class WorkspaceView:

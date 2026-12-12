@@ -1,10 +1,34 @@
 import React, { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, Check, ChevronDown, ClipboardList, CircleHelp, LayoutDashboard, ListTodo, Users } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronDown } from 'lucide-react';
 import { roles } from './roles';
 
 function Button({ children, className = '', ...props }) {
   return <button type="button" className={`pilot-button ${className}`} {...props}>{children}</button>;
+}
+
+function Brand({ onHome }) {
+  const mark = <><span className="pilot-mark" aria-hidden="true" />Микропилот</>;
+  return onHome
+    ? <Button className="pilot-brand" onClick={onHome} aria-label="Микропилот — на главную">{mark}</Button>
+    : <a className="pilot-brand" href="#top" aria-label="Микропилот — на главную">{mark}</a>;
+}
+
+function SiteHeader({ onHome, children }) {
+  return <header className="pilot-header">
+    <div className="pilot-frame pilot-header-inner">
+      <Brand onHome={onHome} />
+      {children}
+      <span className="pilot-demo">Деморежим</span>
+    </div>
+  </header>;
+}
+
+function WindowBar({ children }) {
+  return <div className="pilot-window-bar">
+    <span className="pilot-window-dots" aria-hidden="true"><i /><i /><i /></span>
+    <span>{children}</span>
+  </div>;
 }
 
 function ExpandableText({ id, className, label, children }) {
@@ -20,20 +44,26 @@ function ExpandableText({ id, className, label, children }) {
   </div>;
 }
 
-function RoleTabs({ index, chooseRole }) {
+function RoleTabs({ index, chooseRole, workspace = false }) {
   function navigate(event) {
     const destinations = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: roles.length - 1 };
     if (!Object.hasOwn(destinations, event.key)) return;
     event.preventDefault();
     const next = (destinations[event.key] + roles.length) % roles.length;
     chooseRole(next, true);
-    event.currentTarget.querySelectorAll('[role="tab"]')[next].focus();
+    event.currentTarget.querySelectorAll('button')[next].focus();
   }
 
-  return <div className="pilot-tabs" role="tablist" aria-label="Выберите сценарий" onKeyDown={navigate}>
+  return <div className="pilot-tabs" role={workspace ? 'group' : 'tablist'}
+    aria-label="Выберите роль" onKeyDown={navigate} style={{ '--selected-role': index }}>
+    <span className="pilot-tab-indicator" aria-hidden="true" />
     {roles.map(({ id, label }, position) => (
-      <Button key={id} id={`pilot-tab-${id}`} role="tab" aria-selected={position === index}
-        aria-controls={`pilot-panel-${id}`} tabIndex={position === index ? 0 : -1}
+      <Button key={id}
+        {...(workspace ? { 'aria-pressed': position === index } : {
+          id: `pilot-tab-${id}`, role: 'tab', 'aria-selected': position === index,
+          'aria-controls': `pilot-panel-${id}`,
+        })}
+        tabIndex={position === index ? 0 : -1}
         onClick={(event) => chooseRole(position, event.detail === 0)}>
         {label}
       </Button>
@@ -41,69 +71,29 @@ function RoleTabs({ index, chooseRole }) {
   </div>;
 }
 
-function WorkspacePreview({ role }) {
-  return <figure className="pilot-art" aria-label={`Предпросмотр интерфейса: ${role.preview}`}>
-    <div className="pilot-window-bar" aria-hidden="true">
-      <span className="pilot-window-dots"><i /><i /><i /></span>
-      <span>workspace.micropilot.ru</span>
-      <span className="pilot-window-menu">•••</span>
-    </div>
-    <div className="pilot-app-layout">
-      <aside className="pilot-app-sidebar" aria-label="Разделы рабочего пространства">
-        <div className="pilot-app-brand"><span className="pilot-app-logo">м</span><span>Микропилот</span></div>
-        <p className="pilot-app-workspace">Рабочее пространство</p>
-        <ul>
-          <li><LayoutDashboard size={16} aria-hidden="true" />Обзор</li>
-          <li className="is-current"><ClipboardList size={16} aria-hidden="true" />Пилоты</li>
-          <li><ListTodo size={16} aria-hidden="true" />Задачи</li>
-          <li><Users size={16} aria-hidden="true" />Команда</li>
-        </ul>
-        <div className="pilot-sidebar-help"><CircleHelp size={15} aria-hidden="true" />Помощь</div>
-      </aside>
-      <div className="pilot-app-main">
-        <div className="pilot-app-breadcrumb">Пилотная площадка <span>/</span> Мои проекты</div>
-        <div className="pilot-app-heading">
-          <div><h2>{role.preview}</h2><p>{role.note}</p></div>
-          <span className="pilot-app-status"><i />В работе</span>
-        </div>
-        <div className="pilot-preview-cards">
-          {role.previewDetails.map(([label, value], index) => <div className="pilot-preview" key={label}>
-            <div className="pilot-preview-header">
-              <span>{index === 0 ? 'Параметр проекта' : 'Детали'}</span>
-              <span>{index === 0 ? 'Обновлено сегодня' : 'Демо'}</span>
-            </div>
-            <div className="pilot-preview-content"><span>{label}</span><strong>{value}</strong></div>
-          </div>)}
-        </div>
-        <div className="pilot-task-list">
-          <div className="pilot-task-head"><span>Ближайший шаг</span><span>Статус</span></div>
-          <div className="pilot-task-row"><span><i />Уточнить критерии результата</span><span className="pilot-task-state">Следующий шаг</span></div>
-          <div className="pilot-task-row"><span><i />Согласовать план пилота</span><span>Не начато</span></div>
-        </div>
-      </div>
-    </div>
-  </figure>;
-}
-
 function RoleSlide({ role, active, register }) {
   return <section className="pilot-slide" id={`pilot-panel-${role.id}`} data-role={role.id} role="tabpanel"
     aria-labelledby={`pilot-tab-${role.id}`} aria-hidden={!active || undefined} inert={!active}>
     <div className="pilot-copy">
-      <span className="pilot-eyebrow">Микропилот <i /> {role.label}</span>
-      <h1>{role.title}{' '}<span>{role.titleEnd}</span></h1>
+      <h2>{role.title}{' '}{role.titleEnd}</h2>
       <p>{role.intro}</p>
       <Button className="pilot-primary" onClick={() => register(role.id)}>
         {role.action}<ArrowUpRight size={18} aria-hidden="true" />
       </Button>
     </div>
-    <WorkspacePreview role={role} />
+    <figure className="pilot-preview">
+      <figcaption>{role.preview}</figcaption>
+      <p>{role.note}</p>
+      <dl>
+        {role.previewDetails.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+    </figure>
   </section>;
 }
 
 function RoleBenefits({ role }) {
   return <section className="pilot-benefits pilot-frame" id="pilot-details" aria-labelledby="pilot-details-title" tabIndex={-1}>
     <div className="pilot-benefit-intro">
-      <span className="pilot-section-label">Ваш сценарий</span>
       <h2 id="pilot-details-title">{role.heading}</h2>
       <ExpandableText id={`scenario-details-${role.id}`} className="pilot-scenario" label="Описание сценария">
         <p>{role.details}</p>
@@ -111,7 +101,6 @@ function RoleBenefits({ role }) {
     </div>
     <ul className="pilot-benefit-list">
       {role.benefits.map(([title, detail], index) => <li key={title}>
-        <span className="pilot-step-number tabular-nums" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
         <ExpandableText id={`benefit-details-${role.id}-${index}`} className="pilot-benefit" label={<span role="heading" aria-level="3">{title}</span>}>
           <p>{detail}</p>
         </ExpandableText>
@@ -155,22 +144,27 @@ function Landing({ register, lastRole }) {
   }
 
   return <main className="pilot" data-role={role.id} lang="ru">
-    <header className="pilot-header pilot-frame">
-      <a className="pilot-brand" href="#top" aria-label="Микропилот — на главную"><span className="pilot-mark" aria-hidden="true"><i /><i /><i /></span>Микропилот</a>
-      <span className="pilot-region">ИТ-проекты Кубани</span>
+    <SiteHeader>
       <nav className="pilot-nav" aria-label="Основная навигация">
         <a href="#pilot-details">Возможности</a>
         <a href="#pilot-process">Как это работает</a>
       </nav>
-    </header>
-    <div className="pilot-dark" id="top">
+    </SiteHeader>
+    <div className="pilot-hero" id="top">
       <div className="pilot-frame">
-        <div className="pilot-role-row">
-          <RoleTabs index={index} chooseRole={chooseRole} />
+        <h1>Сначала микропилот.<br /><span>Потом договор.</span></h1>
+        <p className="pilot-lead">Площадка для компаний, специалистов и ИТ-команд Кубани. Согласуйте небольшую задачу, проверьте результат с наставником и примите работу.</p>
+        <div className="pilot-hero-actions">
+          <a className="pilot-button pilot-primary" href="#pilot-demo">Выбрать роль</a>
+          <a className="pilot-text-link" href="#pilot-process">Как это работает <ArrowUpRight size={16} aria-hidden="true" /></a>
         </div>
-        <div className="pilot-viewport" onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => { start.current = null; }}>
-          <div className="pilot-track" data-instant={instant} style={{ transform: `translateX(${-index * 100}%)` }}>
-            {roles.map((item, position) => <RoleSlide key={item.id} role={item} active={position === index} register={register} />)}
+        <div id="pilot-demo" className="pilot-demo-window">
+          <WindowBar>Микропилот · демо</WindowBar>
+          <RoleTabs index={index} chooseRole={chooseRole} />
+          <div className="pilot-viewport" onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => { start.current = null; }}>
+            <div className="pilot-track" data-instant={instant} style={{ transform: `translateX(${-index * 100}%)` }}>
+              {roles.map((item, position) => <RoleSlide key={item.id} role={item} active={position === index} register={register} />)}
+            </div>
           </div>
         </div>
       </div>
@@ -178,14 +172,81 @@ function Landing({ register, lastRole }) {
     <RoleBenefits role={role} />
     <div className="pilot-process" id="pilot-process">
       <section className="pilot-frame" aria-labelledby="pilot-process-title">
-        <div><span className="pilot-section-label">Просто и прозрачно</span><h2 id="pilot-process-title">Как проходит пилот</h2></div>
+        <h2 id="pilot-process-title">Как проходит пилот</h2>
         <ol>
-          {['Согласовали условия', 'Проверили результат', 'Приняли работу'].map((step) => <li key={step}><Check size={17} aria-hidden="true" />{step}</li>)}
+          {['Согласовали условия', 'Проверили результат', 'Приняли работу'].map((step) => <li key={step}>{step}</li>)}
         </ol>
       </section>
     </div>
     <footer className="pilot-footer pilot-frame"><span>Микропилот</span><span>Демонстрационный прототип</span></footer>
   </main>;
+}
+
+function WorkspaceHeader({ role, navigate }) {
+  const index = roles.findIndex(({ id }) => id === role);
+  return <div className="pilot pilot-workspace-header" lang="ru" data-role={role}>
+    <SiteHeader onHome={() => navigate('home')}>
+      <Button className="pilot-back" onClick={() => navigate('home')}>
+        <ArrowLeft size={17} aria-hidden="true" />На главную
+      </Button>
+    </SiteHeader>
+    <div className="pilot-workspace-window">
+      <WindowBar>Микропилот · рабочее пространство</WindowBar>
+      <RoleTabs index={index} workspace chooseRole={(next) => {
+        if (next !== index) navigate(roles[next].id);
+      }} />
+      <p className="pilot-workspace-note">Демо-пространство с вымышленными данными. Переключайте роли, чтобы пройти одну сделку с трёх сторон.</p>
+    </div>
+  </div>;
+}
+
+const dealStages = [
+  ['agreement', 'Условия'],
+  ['reserved', 'Резерв'],
+  ['submitted', 'Проверка'],
+  ['reviewed', 'Заключение'],
+  ['accepted', 'Приёмка'],
+  ['paid', 'Выплата'],
+];
+
+function DealStatus({ deal }) {
+  const stage = deal.status === 'revision' ? 'submitted' : deal.status;
+  return <section className="pilot pilot-deal" aria-label="Статус сделки">
+    <ol className="pilot-deal-steps">
+      {dealStages.map(([id, label]) => <li key={id}
+        aria-current={id === stage ? 'step' : undefined}
+        className={deal.history.includes(id) ? 'is-reached' : undefined}>
+        {label}
+      </li>)}
+    </ol>
+    <p className="pilot-deal-status">{deal.label}</p>
+    <p className="pilot-deal-note">Демо-сделка. Все суммы виртуальные.</p>
+  </section>;
+}
+
+function PaymentBreakdown({ payment }) {
+  let end = 0;
+  const segments = payment.parts.map(({ id, share }) => {
+    const start = end;
+    end += share * 100;
+    return `var(--payment-${id}) ${start}% ${end}%`;
+  });
+  return <section className="pilot pilot-payment" aria-label="Оплата в демо">
+    <div className="pilot-payment-ring" aria-hidden="true"
+      style={{ '--payment-ring': `conic-gradient(${segments.join(', ')})` }} />
+    <div>
+      <h3>Оплата в демо</h3>
+      <dl>
+        <div><dt>Бюджет работ</dt><dd>{payment.budget}</dd></div>
+        <div className="pilot-payment-total"><dt>Всего к резервированию</dt><dd>{payment.reserved}</dd></div>
+        {payment.parts.map(({ id, label, value }) =>
+          <div className="pilot-payment-part" data-part={id} key={id}>
+            <dt>{label}</dt><dd>{value}</dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  </section>;
 }
 
 const roots = new WeakMap();
@@ -199,5 +260,16 @@ export default function mount({ parentElement, data, setTriggerValue }) {
     root = createRoot(element);
     roots.set(element, root);
   }
-  root.render(<Landing lastRole={data?.lastRole} register={(role) => setTriggerValue('registration', role)} />);
+  const navigate = (target) => setTriggerValue('navigation', target);
+  if (data?.payment) {
+    root.render(<PaymentBreakdown payment={data.payment} />);
+    return;
+  }
+  if (data?.deal) {
+    root.render(<DealStatus deal={data.deal} />);
+    return;
+  }
+  root.render(data?.workspaceRole
+    ? <WorkspaceHeader role={data.workspaceRole} navigate={navigate} />
+    : <Landing lastRole={data?.lastRole} register={navigate} />);
 }

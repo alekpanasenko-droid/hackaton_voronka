@@ -7,7 +7,7 @@ from pilot_domain import (
 from pilot_matching import candidates
 from pilot_payments import DEFAULT_MENTOR_PERCENT, estimate, money
 from pilot_sandbox import PRACTICE, REVIEW_ITEMS, sample_csv
-from pilot_widgets import ROLE_NAMES, field, valid_url, value
+from pilot_widgets import ROLE_NAMES, field, render_interface, valid_url, value
 
 
 DEMO_SAMPLE = sample_csv(PRACTICE).strip()
@@ -69,13 +69,19 @@ def edit_terms(view, pilot):
 
 def payment_breakdown(terms):
     payment = estimate(terms["budget"], terms["mentor_percent"])
-    with st.container(border=True):
-        st.markdown("#### Оплата в демо")
-        st.text(f"Бюджет работ · {money(terms['budget'] * 100)}")
-        st.text(f"Комиссия платформы · {money(payment['fee'])}")
-        st.text(f"Всего к резервированию · {money(payment['reserved'])}")
-        st.text(f"Исполнителю · {money(payment['contractor'])}")
-        st.text(f"Наставнику ({terms['mentor_percent']}%) · {money(payment['mentor'])}")
+    parts = [
+        ("Исполнителю", payment["contractor"], "contractor"),
+        (f"Наставнику ({terms['mentor_percent']}%)", payment["mentor"], "mentor"),
+        ("Комиссия платформы", payment["fee"], "fee"),
+    ]
+    render_interface(key="pilot-payment", data={"payment": {
+        "budget": money(terms["budget"] * 100),
+        "reserved": money(payment["reserved"]),
+        "parts": [
+            {"label": label, "value": money(amount), "share": amount / payment["reserved"], "id": part}
+            for label, amount, part in parts
+        ],
+    }})
 
 
 def agreement(view, pilot, actor):
@@ -188,8 +194,10 @@ def trade(view, actor):
     offer = view.data["offers"][pilot["candidate"]]
     st.text(f"{offer['match']['name']} · {offer['match']['level']}")
     status = pilot["status"]
-    st.info(STAGES[status])
-    st.caption("Демо-сделка. Все суммы виртуальные.")
+    render_interface(key="pilot-status", data={"deal": {
+        "status": status, "label": STAGES[status],
+        "history": [event["status"] for event in pilot["history"]],
+    }})
     if terms := pilot["terms"]:
         with st.expander("Согласованные параметры", expanded=status == "agreement" and role != "customer"):
             value("Объём работ", terms["scope"])
