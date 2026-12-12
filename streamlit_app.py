@@ -22,6 +22,7 @@ def storage(dsn, path):
 
 def home():
     st.session_state.pop("open_workflow", None)
+    st.session_state.pop("landing-entry", None)
 
 
 def select_role():
@@ -30,20 +31,63 @@ def select_role():
 
 
 def landing():
+    st.html(ROOT / "ui" / "reference-fonts.css")
+    st.html("""
+        <style>
+            [data-testid="stHeader"] { display: none; }
+            [data-testid="stAppViewContainer"] { background: #FBFBFD; }
+            @media (prefers-color-scheme: dark) {
+                [data-testid="stAppViewContainer"] { background: #000; }
+            }
+            [data-testid="stMainBlockContainer"] { max-width: none; padding: 0; }
+            [data-testid="stMain"] { scroll-padding-top: 60px; scroll-behavior: smooth; }
+            @media (prefers-reduced-motion: reduce) {
+                [data-testid="stMain"] { scroll-behavior: auto; }
+            }
+        </style>
+    """)
     component = st.components.v2.component(
         "micropilot_landing",
         html='<div class="pilot-root"></div>',
         css=(DIST / "landing.css").read_text(encoding="utf-8"),
         js=(DIST / "landing.js").read_text(encoding="utf-8"),
-        isolate_styles=False,
+        isolate_styles=True,
     )
     result = component(
         key="micropilot_home",
-        data={"lastRole": st.session_state.get("last_registration_role")},
+        data={
+            "lastRole": st.session_state.get("last_registration_role"),
+            "code": st.session_state.get("workspace-code"),
+            "codeIssued": st.session_state.pop("code-issued", False),
+            "resumeError": st.session_state.pop("resume-error", ""),
+        },
         on_registration_change=lambda: None,
+        on_resume_code_change=lambda: None,
     )
-    role = result.get("registration")
-    if isinstance(role, str) and role in WORKFLOWS:
+    submitted = result.get("resume_code")
+    action = result.get("registration")
+    if submitted or action == "issue-code":
+        try:
+            store = storage(setting("MICROPILOT_DATABASE_URL"),
+                            setting("MICROPILOT_SQLITE_PATH", ".micropilot/demo.sqlite3"))
+            if isinstance(submitted, str) and store.load(submitted):
+                st.session_state["workspace-code"] = submitted
+                action = "customer"
+            elif action == "issue-code":
+                st.session_state["workspace-code"] = st.session_state.get("workspace-code") or store.create()
+                st.session_state["code-issued"] = True
+                st.rerun()
+            else:
+                st.session_state["resume-error"] = "Код не найден. Проверьте символы."
+                st.rerun()
+        except (sqlite3.Error, psycopg.Error):
+            st.session_state["resume-error"] = "Хранилище временно недоступно."
+            st.rerun()
+    if not isinstance(action, str):
+        return
+    role = "customer" if action == "diagnostic" else action
+    if role in WORKFLOWS:
+        st.session_state["landing-entry"] = action
         st.session_state["open_workflow"] = role
         st.session_state["last_registration_role"] = role
         st.session_state.pop("workspace-role", None)

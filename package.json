@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild ui/landing.jsx --bundle --minify --format=esm --outfile=ui/dist/landing.js && tailwindcss --input ui/landing.css --output ui/dist/landing.css --minify"
+    "build": "esbuild ui/landing.jsx --loader:.html=text --bundle --minify --format=esm --outfile=ui/dist/landing.js && tailwindcss --input ui/landing.css --output ui/dist/landing.css --minify"
   },
   "dependencies": {
     "lucide-react": "0.562.0",
