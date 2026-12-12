@@ -1,3 +1,5 @@
+import re
+from base64 import b64encode
 from datetime import datetime, timezone
 
 from pilot_catalog import checked_case
@@ -5,6 +7,10 @@ from pilot_esia import demo_esia
 from pilot_matching import candidates
 from pilot_payments import demo_refund, demo_release, estimate
 from pilot_sandbox import REVIEW_ITEMS
+
+
+EGRUL_UPLOAD_LIMIT_MB = 5
+EGRUL_INVITATION_REQUIRED = "Чтобы приглашать исполнителей в демо, загрузите выписку ЕГРЮЛ в разделе «Профиль»."
 
 
 class PilotError(ValueError):
@@ -35,8 +41,9 @@ def timestamp():
 def verify(document, role, outcome):
     profile = document["profiles"].get(role)
     require(profile, "Сначала создайте профиль.")
+    require(role != "customer", "Для компании загрузите выписку из ЕГРЮЛ.")
     previous = document["verification"].get(role, {})
-    document["verification"][role] = demo_esia(previous, role, profile, outcome)
+    document["verification"][role] = demo_esia(previous, profile, outcome)
 
 
 def verified(document, role, attribute):
@@ -47,8 +54,28 @@ def verified_experience(document, role, source):
     document["verification"].setdefault(role, {})["experience"] = {"status": "demo", "source": source}
 
 
+def company_extract(document):
+    return document["verification"].get("customer", {}).get("egrul_extract")
+
+
+def submit_company_extract(document, inn, filename, content):
+    require(document["profiles"].get("customer"), "Сначала создайте профиль компании.")
+    require(re.fullmatch(r"[0-9]{10}", inn), "Введите ИНН юридического лица из 10 цифр.")
+    require(filename.lower().endswith(".pdf") and content.startswith(b"%PDF-"),
+            "Прикрепите выписку в формате PDF.")
+    require(len(content) <= EGRUL_UPLOAD_LIMIT_MB * 1024 * 1024,
+            f"Размер выписки должен быть не больше {EGRUL_UPLOAD_LIMIT_MB} МБ.")
+    document["verification"]["customer"] = {"egrul_extract": {
+        "status": "pending",
+        "inn": inn,
+        "filename": filename,
+        "pdf_base64": b64encode(content).decode("ascii"),
+        "submitted_at": timestamp(),
+    }}
+
+
 def invite(document, candidate):
-    require(verified(document, "customer", "organization"), "Сначала подтвердите компанию в деморежиме.")
+    require(company_extract(document), EGRUL_INVITATION_REQUIRED)
     require(not document["pilot"], "По заявке уже выбрана сделка.")
     match = next((item for item in document["task"].get("matches", []) if item["candidate"] == candidate), None)
     require(match, "Кандидат отсутствует в текущей подборке.")

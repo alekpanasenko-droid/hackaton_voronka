@@ -16,14 +16,14 @@ OUTCOME_LABELS = {
 ORGANIZATION_FORMATS = {"Как ИП", "В составе команды"}
 
 
-def demo_esia(previous, role, profile, outcome):
+def demo_esia(previous, profile, outcome):
     if outcome not in OUTCOME_LABELS:
         raise ValueError("Выберите результат демо-верификации.")
     verification = {**previous, "attempt": outcome}
     if outcome != "success":
         return verification
     attributes = ["identity"]
-    if role == "customer" or profile.get("format") in ORGANIZATION_FORMATS:
+    if profile.get("format") in ORGANIZATION_FORMATS:
         attributes += ["organization", "authority"]
     for attribute in attributes:
         verification[attribute] = {"status": "demo", "source": "Демо Госуслуг"}
