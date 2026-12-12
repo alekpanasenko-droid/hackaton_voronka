@@ -283,7 +283,7 @@
 }
 .pilot-process li:not(:last-child) { position: relative; }
 .pilot-process li:not(:last-child)::after { content: ""; position: absolute; top: 14px; left: 30px; right: -1px; border-top: 1px solid #4d5869; }
-.pilot-footer { @apply flex justify-between gap-3; padding-block: 28px; color: var(--muted); font-size: 14px; }
+.pilot-footer { @apply flex justify-end; padding-block: 28px; color: var(--muted); font-size: 14px; }
 
 .pilot-workspace-header .pilot-back { color: var(--ink); margin-left: auto; padding: 0; }
 .pilot-workspace-window { width: min(1080px, calc(100% - 48px)); margin: 28px auto 0; }
