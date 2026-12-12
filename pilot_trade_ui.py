@@ -21,20 +21,26 @@ DEMO_RESULT = {
 def chat(view, candidate, actor):
     offer = view.data["offers"][candidate]
     pilot = view.data["pilot"]
-    st.subheader("Внутренний чат")
-    st.caption("Сообщения видны участникам приглашения в этом демо-пространстве.")
-    for message in offer["messages"]:
-        with st.chat_message("user" if message["role"] == "customer" else "assistant",
-                             avatar=":material/person:"):
-            st.caption(ROLE_NAMES[message["role"]])
-            st.text(message["body"])
-    if pilot and pilot["candidate"] != candidate:
-        st.caption("Обсуждение завершено. Выбран другой исполнитель.")
+    accepted = offer["reply"] == "accepted"
+    if not accepted and not offer["messages"]:
         return
-    with st.form(f"chat-{actor[0]}-{candidate}", clear_on_submit=True):
-        message = field("Сообщение", multiline=True)
-        if st.form_submit_button("Отправить"):
-            view.change(lambda data: post_message(data, candidate, actor, message), "Сообщение отправлено.")
+    active = accepted and (not pilot or pilot["candidate"] == candidate)
+    if active:
+        label = "Открыть чат с исполнителем" if actor[0] == "customer" else "Открыть чат с заказчиком"
+    else:
+        label = "История переписки"
+    with st.expander(label):
+        st.caption("Сообщения видны участникам приглашения в этом демо-пространстве.")
+        for message in offer["messages"]:
+            with st.chat_message("user" if message["role"] == "customer" else "assistant",
+                                 avatar=":material/person:"):
+                st.caption(ROLE_NAMES[message["role"]])
+                st.text(message["body"])
+        if active:
+            with st.form(f"chat-{actor[0]}-{candidate}", clear_on_submit=True):
+                message = field("Сообщение", multiline=True)
+                if st.form_submit_button("Отправить"):
+                    view.change(lambda data: post_message(data, candidate, actor, message), "Сообщение отправлено.")
 
 
 def edit_terms(view, pilot):

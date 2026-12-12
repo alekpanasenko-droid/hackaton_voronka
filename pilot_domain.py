@@ -88,6 +88,7 @@ def post_message(document, candidate, actor, message):
     offer = document["offers"].get(candidate)
     require(offer and actor in {("customer", "customer"), ("contractor", candidate)},
             "Чат доступен участникам приглашения.")
+    require(offer["reply"] == "accepted", "Чат откроется после принятия приглашения.")
     require(not document["pilot"] or document["pilot"]["candidate"] == candidate,
             "Обсуждение завершено. Выбран другой исполнитель.")
     body = message.strip()

@@ -156,7 +156,7 @@ function Landing({ register, lastRole }) {
         <p className="pilot-lead">Площадка для компаний, специалистов и ИТ-команд Кубани. Согласуйте небольшую задачу, проверьте результат с наставником и примите работу.</p>
         <div className="pilot-hero-actions">
           <Button className="pilot-primary" onClick={() => register(role.id)}>
-            {role.id === 'customer' ? 'Описать проблему' : role.action}
+            {role.action}
           </Button>
           <a className="pilot-text-link" href="#pilot-process">Как это работает <ArrowUpRight size={16} aria-hidden="true" /></a>
         </div>
@@ -200,6 +200,20 @@ function WorkspaceHeader({ role, navigate }) {
       <p className="pilot-workspace-note">Демо-пространство с вымышленными данными. Переключайте роли, чтобы пройти одну сделку с трёх сторон.</p>
     </div>
   </div>;
+}
+
+function CabinetNavigation({ cabinet, navigate }) {
+  return <aside className="pilot pilot-cabinet" data-role={cabinet.role}>
+    <nav aria-label="Разделы кабинета">
+      {cabinet.links.map(([id, label]) => (
+        <Button key={id} className="pilot-cabinet-link"
+          aria-current={id === cabinet.current ? 'page' : undefined}
+          onClick={() => navigate(id)}>
+          {label}
+        </Button>
+      ))}
+    </nav>
+  </aside>;
 }
 
 const dealStages = [
@@ -263,6 +277,10 @@ export default function mount({ parentElement, data, setTriggerValue }) {
     roots.set(element, root);
   }
   const navigate = (target) => setTriggerValue('navigation', target);
+  if (data?.cabinet) {
+    root.render(<CabinetNavigation cabinet={data.cabinet} navigate={navigate} />);
+    return;
+  }
   if (data?.payment) {
     root.render(<PaymentBreakdown payment={data.payment} />);
     return;

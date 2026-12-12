@@ -12,7 +12,7 @@ from pilot_market_ui import market_assessment
 from pilot_matching import rank
 from pilot_payments import money
 from pilot_trade_ui import chat, trade
-from pilot_widgets import MAX_TEXT, active_tab, edit_profile, evidence_list, field, value
+from pilot_widgets import MAX_TEXT, cabinet_link, cabinet_navigation, edit_profile, evidence_list, field, value
 from pilot_yandex import DiagnosticModel, LOCAL_LABEL
 
 
@@ -31,20 +31,26 @@ DRAFT_FIELDS = {
     "scope": "Объём работ", "baseline": "Исходная метрика", "goal": "Желаемый результат",
     "data": "Доступные данные и выборка", "acceptance": "Критерии приёмки", "subtask": "Подзадача для джуна",
 }
+CUSTOMER_PAGES = (
+    ("diagnostic", "AI-диагност"), ("profile", "Профиль"),
+    ("invitations", "Приглашения"), ("pilots", "Пилоты"),
+)
+EXECUTORS_PAGE = ("executors", "Исполнители")
+DEMO_COMPANY_INN = "1234567890"
 
 
 def registration(view):
+    st.title("Регистрация заказчика")
     if st.button("Создать демо-профиль компании", type="primary"):
         edit_profile(view, "customer", {"company": "Кубань Онлайн", "email": "team@example.com"})
-    with st.expander("Заполнить профиль компании"):
-        with st.form("customer-registration"):
-            company = field("Название компании")
-            email = field("Рабочая почта", placeholder="team@example.com")
-            if st.form_submit_button("Создать кабинет"):
-                if not company or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
-                    st.error("Укажите название компании и почту в формате team@example.com.")
-                else:
-                    edit_profile(view, "customer", {"company": company, "email": email})
+    with st.form("customer-registration"):
+        company = field("Название компании")
+        email = field("Рабочая почта", placeholder="team@example.com")
+        if st.form_submit_button("Создать кабинет"):
+            if not company or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+                st.error("Укажите название компании и почту в формате team@example.com.")
+            else:
+                edit_profile(view, "customer", {"company": company, "email": email})
 
 
 def company_verification(view):
@@ -57,8 +63,13 @@ def company_verification(view):
         st.warning("Аккаунт компании не подтверждён. Укажите ИНН и загрузите выписку из ЕГРЮЛ.")
     st.caption("Для демо используйте тестовый PDF. Проверка сведений и полномочий представителя пока недоступна.")
     st.link_button("Получить выписку на сайте ФНС", "https://egrul.nalog.ru/")
+    extract_revision = extract["submitted_at"] if extract else "new"
+    inn_key = f"customer-egrul-inn-{view.code}-{extract_revision}"
+    st.session_state.setdefault(inn_key, extract["inn"] if extract else "")
+    st.button("Подставить демо-ИНН", on_click=st.session_state.__setitem__,
+              args=(inn_key, DEMO_COMPANY_INN))
     with st.form("customer-egrul", clear_on_submit=True):
-        inn = st.text_input("ИНН компании", value=extract["inn"] if extract else "", max_chars=10).strip()
+        inn = st.text_input("ИНН компании", key=inn_key, max_chars=10).strip()
         pdf = st.file_uploader("Выписка из ЕГРЮЛ", type="pdf", max_upload_size=EGRUL_UPLOAD_LIMIT_MB)
         if st.form_submit_button("Заменить выписку" if extract else "Загрузить выписку", type="primary"):
             if pdf is None:
@@ -135,54 +146,64 @@ def task_editor(view):
         for key, label in DRAFT_FIELDS.items():
             if task["draft"][key]:
                 value(label, task["draft"][key])
-        market_assessment(view, task)
-        return
-    diagnostic_chat(view, task)
-    if not task.get("draft"):
-        return
-    st.subheader("Черновик технического задания")
-    st.caption(task["source"])
-    with st.form(f"customer-draft-{task['revision']}"):
-        draft = {
-            key: field(label, task["draft"][key], multiline=True, height=180 if key in {"scope", "acceptance"} else 100)
-            for key, label in DRAFT_FIELDS.items()
-        }
-        if st.form_submit_button("Сохранить черновик", type="primary"):
-            if not all(draft[key] for key in DRAFT_FIELDS if key != "subtask"):
-                st.error("Заполните все поля, кроме необязательной подзадачи для джуна.")
-            else:
-                def update(doc):
-                    doc["task"]["draft"] = draft
-                    doc["task"].pop("matches", None)
-                    doc["task"].pop("filters", None)
-                view.change(update, "Черновик сохранён. Теперь можно запустить подбор.")
+    else:
+        diagnostic_chat(view, task)
+        if not task.get("draft"):
+            return
+        st.subheader("Черновик технического задания")
+        st.caption(task["source"])
+        with st.form(f"customer-draft-{task['revision']}"):
+            draft = {
+                key: field(label, task["draft"][key], multiline=True,
+                           height=180 if key in {"scope", "acceptance"} else 100)
+                for key, label in DRAFT_FIELDS.items()
+            }
+            if st.form_submit_button("Сохранить черновик"):
+                if not all(draft[key] for key in DRAFT_FIELDS if key != "subtask"):
+                    st.error("Заполните все поля, кроме необязательной подзадачи для джуна.")
+                else:
+                    def update(doc):
+                        doc["task"]["draft"] = draft
+                        doc["task"].pop("matches", None)
+                        doc["task"].pop("filters", None)
+                    view.change(update, "Черновик сохранён.")
+    cabinet_link(view, "customer", "executors", "Перейти к списку исполнителей", primary=True)
     market_assessment(view, task)
 
 
+def save_matches(view, required, budget, days, description=None):
+    with st.spinner("Сравниваем задачу с профилями и кейсами…"):
+        matches, source = rank(view.data, required, budget, days)
+    view.change(lambda doc: doc["task"].update(
+        matches=matches, match_source=source, filters={"required": required, "budget": budget, "days": days},
+    ), description)
+
+
 def proposals(view):
-    st.subheader("Подбор исполнителей")
+    st.subheader("Исполнители")
+    cabinet_link(view, "customer", "diagnostic", "Вернуться к ТЗ")
     data = view.data
     has_extract = bool(company_extract(data))
     if not has_extract:
         st.info(EGRUL_INVITATION_REQUIRED)
+        cabinet_link(view, "customer", "profile", "Открыть профиль компании")
     task = data["task"]
     if not task.get("draft"):
-        st.info("Сначала сформируйте черновик ТЗ в разделе «Задачи и ТЗ».")
+        st.info("Сначала сформируйте черновик ТЗ в AI-диагносте.")
         return
     filters = task.get("filters", {})
     frozen = bool(data["offers"])
+    if not frozen and "matches" not in task:
+        save_matches(view, filters.get("required", []), filters.get("budget", 40000), filters.get("days", 7))
+        return
     if not frozen:
-        with st.form("match-filters"):
+        with st.expander("Фильтры исполнителей"), st.form("match-filters"):
             required = st.multiselect("Обязательные навыки", list(SKILLS),
                                       default=filters.get("required", []))
             budget = st.number_input("Бюджет работ, ₽", 1, 1_000_000, filters.get("budget", 40000), step=1000)
             days = st.number_input("Максимальный срок, дней", 1, 365, filters.get("days", 7))
             if st.form_submit_button("Найти исполнителей", type="primary"):
-                with st.spinner("Сравниваем задачу с профилями и кейсами…"):
-                    matches, source = rank(data, required, budget, days)
-                view.change(lambda doc: doc["task"].update(
-                    matches=matches, match_source=source, filters={"required": required, "budget": budget, "days": days},
-                ), "Подборка обновлена.")
+                save_matches(view, required, budget, days, "Список исполнителей обновлён.")
     if "matches" not in task:
         return
     st.caption(f"{task['match_source']} · сходство задачи и кандидата с учётом релевантных подтверждений")
@@ -214,7 +235,9 @@ def proposals(view):
 def invitations(view):
     data = view.data
     if not data["offers"]:
-        st.info("Пригласите исполнителя из подборки, чтобы начать обсуждение.")
+        st.info("Пригласите исполнителя из списка, чтобы начать обсуждение.")
+        if data["task"].get("draft"):
+            cabinet_link(view, "customer", "executors", "Перейти к списку исполнителей")
         return
     selected = st.selectbox("Приглашённый исполнитель", list(data["offers"]),
                             format_func=lambda key: data["offers"][key]["match"]["name"])
@@ -224,7 +247,7 @@ def invitations(view):
     chat(view, selected, ("customer", "customer"))
     if not data["pilot"] and offer["reply"] == "accepted":
         if st.button("Согласовать пилот с этим исполнителем", type="primary"):
-            view.change(lambda doc: open_pilot(doc, selected), "Сделка открыта. Условия можно сохранить в разделе «Пилот».")
+            view.change(lambda doc: open_pilot(doc, selected), "Сделка открыта. Условия можно сохранить в разделе «Пилоты».")
 
 
 def customer_workflow(view):
@@ -232,18 +255,21 @@ def customer_workflow(view):
     if not profile:
         registration(view)
         return
-    st.title("Кабинет заказчика")
-    st.text(profile["company"])
-    section, tab = active_tab("customer-section", ["Профиль", "Задачи и ТЗ", "Подбор", "Приглашения", "Пилот"])
-    with tab:
-        if section == "Профиль":
+    section, content = cabinet_navigation(view, "customer", CUSTOMER_PAGES, "diagnostic",
+                                          extra=(EXECUTORS_PAGE,))
+    with content:
+        st.title("Кабинет заказчика")
+        st.text(profile["company"])
+        if section == "profile":
             st.caption(profile["email"])
             company_verification(view)
-        elif section == "Задачи и ТЗ":
+            if view.data["task"].get("draft"):
+                cabinet_link(view, "customer", "executors", "Перейти к списку исполнителей")
+        elif section == "diagnostic":
             task_editor(view)
-        elif section == "Подбор":
+        elif section == "executors":
             proposals(view)
-        elif section == "Приглашения":
+        elif section == "invitations":
             invitations(view)
         else:
             trade(view, ("customer", "customer"))

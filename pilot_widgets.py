@@ -46,9 +46,35 @@ class WorkspaceView:
         st.rerun()
 
 
-def active_tab(key, labels):
-    tabs = st.tabs(labels, key=key, on_change="rerun")
-    return next((label, tab) for label, tab in zip(labels, tabs) if tab.open)
+def cabinet_page_key(view, role):
+    return f"cabinet-page-{view.code}-{role}"
+
+
+def cabinet_navigation(view, role, links, default, *, extra=()):
+    state_key = cabinet_page_key(view, role)
+    pages = {key for key, _ in (*links, *extra)}
+    current = st.session_state.get(state_key)
+    if current not in pages:
+        current = default
+    with st.container(key="cabinet-layout"):
+        sidebar, content = st.columns([1, 3], gap="medium")
+        with sidebar:
+            result = render_interface(
+                key=f"cabinet-menu-{view.code}-{role}",
+                data={"cabinet": {"role": role, "links": links, "current": current}},
+                on_navigation_change=lambda: None,
+            )
+            target = result.get("navigation")
+            if isinstance(target, str) and target in dict(links) and target != current:
+                st.session_state[state_key] = target
+                st.rerun()
+    return current, content
+
+
+def cabinet_link(view, role, page, label, *, primary=False):
+    st.button(label, key=f"cabinet-link-{role}-{page}-{label}",
+              type="primary" if primary else "secondary",
+              on_click=st.session_state.__setitem__, args=(cabinet_page_key(view, role), page))
 
 
 def show_notice():

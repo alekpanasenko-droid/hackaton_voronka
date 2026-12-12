@@ -1,23 +1,39 @@
 import streamlit as st
 
 from pilot_ai import SKILLS, describe_project
-from pilot_catalog import CATALOG, MENTOR, MENTOR_EVIDENCE
+from pilot_catalog import CATALOG, MENTOR, MENTOR_EVIDENCE, QA
 from pilot_config import RATING
 from pilot_domain import respond, update_team, verified_experience
 from pilot_matching import candidates, evidence_rating
 from pilot_payments import money
 from pilot_sandbox import PRACTICE, grade_sample, new_holdout, sample_csv
 from pilot_trade_ui import chat, trade
-from pilot_widgets import active_tab, add_evidence, edit_profile, evidence_list, field, valid_url, value, verification_panel
+from pilot_widgets import (
+    add_evidence, cabinet_navigation, edit_profile, evidence_list, field, valid_url, value, verification_panel,
+)
 
 
 FORMATS = ["Самостоятельно", "Как ИП", "В составе команды"]
 LEVELS = ["Джун", "Специалист", "Команда"]
+CONTRACTOR_PAGES = (
+    ("invitations", "Приглашения"), ("profile", "Профиль"), ("portfolio", "Портфолио"),
+    ("skills", "Навыки и опыт"), ("pilots", "Пилоты"),
+)
+MENTOR_PAGES = (
+    ("experience", "Руководящий опыт"), ("profile", "Профиль"),
+    ("team", "Команда"), ("pilots", "Пилоты"),
+)
 
 
 def contractor_registration(view):
-    st.subheader("Свой профиль")
     st.caption("Выберите формат работы и навыки, по которым хотите получать приглашения.")
+    if st.button("Создать демо-профиль подрядчика", type="primary"):
+        edit_profile(view, "contractor", {
+            "name": "Алексей Орлов", "role": "Тестировщик", "stack": "Python, pytest, SQL",
+            "format": FORMATS[0], "team": "", "skills": [QA], "level": LEVELS[0],
+            "approach": "Проверю работу на контрольной выборке и опишу шаги воспроизведения ошибок.",
+            "budget": 12000, "days": 3,
+        })
     with st.form("contractor-profile"):
         name = field("Имя или название команды")
         role = field("Рабочая роль", placeholder="Тестировщик")
@@ -180,7 +196,7 @@ def contractor_invitations(view, identity):
 
 
 def contractor_workflow(view):
-    st.title("Кабинет подрядчика")
+    heading = st.container()
     available = ["contractor", *CATALOG]
     directory = candidates(view.data)
     incoming = view.data["offers"]
@@ -190,14 +206,15 @@ def contractor_workflow(view):
                                 f"{directory[key]['name']} · {directory[key]['level']}"
                             ))
     if identity not in directory:
+        heading.title("Регистрация подрядчика")
         contractor_registration(view)
         return
+    heading.title("Кабинет подрядчика")
     profile = directory[identity]
-    st.text(f"{profile['name']} · {profile['level']}")
-    sections = ["Профиль", "Портфолио", "Навыки и опыт", "Приглашения", "Пилот"]
-    section, tab = active_tab("contractor-section", sections)
-    with tab:
-        if section == "Профиль":
+    section, content = cabinet_navigation(view, "contractor", CONTRACTOR_PAGES, "invitations")
+    with content:
+        st.text(f"{profile['name']} · {profile['level']}")
+        if section == "profile":
             value("Роль и навыки", f"{profile['role']} · {', '.join(profile['skills'])}")
             if identity == "contractor":
                 value("Стек", profile["stack"])
@@ -205,7 +222,7 @@ def contractor_workflow(view):
                 verification_panel(view, "contractor")
             else:
                 st.caption("Вымышленный исполнитель из демокаталога с результатами входной проверки или ревью.")
-        elif section == "Портфолио":
+        elif section == "portfolio":
             portfolio_projects(view, identity)
             if identity == "contractor":
                 pet_project(view)
@@ -214,7 +231,7 @@ def contractor_workflow(view):
                 evidence_list(cases)
             else:
                 st.caption("Подтверждённый демо-кейс появится после приёмки оплачиваемой работы в демо.")
-        elif section == "Навыки и опыт":
+        elif section == "skills":
             if identity == "contractor":
                 if profile["level"] == "Джун":
                     practical_test(view)
@@ -224,7 +241,7 @@ def contractor_workflow(view):
             st.text(f"{RATING.label} · {evidence_rating(profile['evidence'])} / {RATING.maximum}")
             st.caption("Баллы дают пройденные тесты, кейсы после ревью и результаты принятых пилотов.")
             evidence_list(profile["evidence"])
-        elif section == "Приглашения":
+        elif section == "invitations":
             contractor_invitations(view, identity)
         else:
             trade(view, ("contractor", identity))
@@ -233,16 +250,15 @@ def contractor_workflow(view):
 def mentor_registration(view):
     if st.button("Создать демо-профиль наставника", type="primary"):
         edit_profile(view, "mentor", MENTOR)
-    with st.expander("Заполнить профиль наставника"):
-        with st.form("mentor-profile"):
-            name = field("Имя")
-            specialization = field("Специализация")
-            role = field("Руководящая роль")
-            if st.form_submit_button("Создать кабинет наставника"):
-                if not all((name, role, specialization)):
-                    st.error("Укажите имя, специализацию и руководящую роль.")
-                else:
-                    edit_profile(view, "mentor", {"name": name, "role": role, "specialization": specialization})
+    with st.form("mentor-profile"):
+        name = field("Имя")
+        specialization = field("Специализация")
+        role = field("Руководящая роль")
+        if st.form_submit_button("Создать кабинет наставника"):
+            if not all((name, role, specialization)):
+                st.error("Укажите имя, специализацию и руководящую роль.")
+            else:
+                edit_profile(view, "mentor", {"name": name, "role": role, "specialization": specialization})
 
 
 def mentor_evidence(view):
@@ -283,21 +299,22 @@ def mentor_team(view):
 
 
 def mentor_workflow(view):
-    st.title("Кабинет наставника")
     profile = view.data["profiles"].get("mentor")
     if not profile:
+        st.title("Регистрация наставника")
         mentor_registration(view)
         return
-    st.text(f"{profile['name']} · {profile['role']}")
-    section, tab = active_tab("mentor-section", ["Профиль", "Руководящий опыт", "Команда", "Пилот"])
-    with tab:
-        if section == "Профиль":
+    section, content = cabinet_navigation(view, "mentor", MENTOR_PAGES, "experience")
+    with content:
+        st.title("Кабинет наставника")
+        st.text(f"{profile['name']} · {profile['role']}")
+        if section == "profile":
             value("Специализация", profile["specialization"])
             verification_panel(view, "mentor")
-        elif section == "Руководящий опыт":
-            st.subheader(section)
+        elif section == "experience":
+            st.subheader("Руководящий опыт")
             mentor_evidence(view)
-        elif section == "Команда":
+        elif section == "team":
             mentor_team(view)
         else:
             trade(view, ("mentor", "mentor"))

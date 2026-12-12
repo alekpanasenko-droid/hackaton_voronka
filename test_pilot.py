@@ -391,6 +391,25 @@ class PilotTests(unittest.TestCase):
         self.assertEqual("demo", attributes["identity"]["status"])
         self.assertNotIn("experience", attributes)
 
+    def test_invitation_chat_accepts_messages_only_after_acceptance(self):
+        submit_company_extract(self.data, "1234567890", "example.pdf", b"%PDF-1.7\n")
+        self.data["task"]["matches"], _ = rank(self.data, ["Тестирование"], 40000, 7)
+        candidate = "demo-qa"
+        invite(self.data, candidate)
+        customer = ("customer", "customer")
+        contractor = ("contractor", candidate)
+        with self.assertRaises(PilotError):
+            post_message(self.data, candidate, customer, "Проверим детали задачи?")
+        respond(self.data, candidate, "declined")
+        with self.assertRaises(PilotError):
+            post_message(self.data, candidate, contractor, "Готова обсудить.")
+        respond(self.data, candidate, "accepted")
+        post_message(self.data, candidate, customer, "Проверим детали задачи?")
+        post_message(self.data, candidate, contractor, "Готова обсудить.")
+        self.assertEqual(["customer", "contractor"], [
+            message["role"] for message in self.data["offers"][candidate]["messages"]
+        ])
+
     def test_company_extract_is_required_for_demo_invites_and_stays_pending(self):
         self.data["verification"]["customer"] = {"organization": {"status": "demo"}}
         with self.assertRaisesRegex(PilotError, "загрузите выписку ЕГРЮЛ"):
