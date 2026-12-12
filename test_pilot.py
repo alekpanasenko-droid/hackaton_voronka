@@ -6,10 +6,11 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from pilot_ai import draft_pilot
-from pilot_catalog import MENTOR
+from pilot_catalog import MENTOR, VOICE
 from pilot_diagnostic import TURN_FIELDS, advance, begin, missing_field
 from pilot_domain import (
-    PilotError, accept_work, agree_terms, assign_work, company_extract, invite, open_pilot, post_message,
+    PilotError, accept_work, agree_terms, assign_work, company_extract, create_demo_customer, invite, open_pilot,
+    post_message,
     refund, release, request_revision, reserve, respond, review_work, save_terms,
     submit_company_extract, submit_work, verified, verified_experience, verify,
 )
@@ -61,6 +62,40 @@ class PilotTests(unittest.TestCase):
         agree_terms(self.data, ("contractor", "demo-qa"))
         agree_terms(self.data, ("mentor", "mentor"))
         return terms
+
+    def test_outgoing_appointment_pilot_matches_voice_profiles(self):
+        chat = advance(
+            begin(),
+            "Колл-центр вручную звонит клиентам, чтобы подтвердить запись. "
+            "На операторов уходит 600\u202f000 ₽ в год. Время: не знаю. "
+            "Хотим передать исходящий обзвон боту и уложиться в 300\u202f000 ₽ в год. "
+            "Хотим проверить нагрузку в часы пик. Подзадача: нет",
+            Mock(configured=False),
+        )
+        self.assertEqual("600\u202f000 ₽ в год", chat["answers"]["money_spent"])
+        draft = draft_pilot(chat["answers"])
+        self.assertIn("300\u202f000 ₽ в год", draft["goal"])
+        self.assertIn("исходящих звонках", draft["scope"])
+        self.assertIn("статусов", draft["acceptance"])
+        self.assertIn("по часам", draft["acceptance"])
+        self.data["task"]["draft"] = draft
+        matches, _ = rank(self.data, [VOICE], 40000, 7)
+        self.assertEqual(
+            {"demo-voice-appointments", "demo-voice-contact-center", "demo-voice-capacity"},
+            {match["candidate"] for match in matches},
+        )
+
+    def test_demo_customer_can_invite_with_bundled_extract(self):
+        create_demo_customer(self.data)
+        extract = company_extract(self.data)
+        self.assertTrue(extract["demo"])
+        self.assertEqual("pending", extract["status"])
+        self.assertEqual(self.data["profiles"]["customer"]["inn"], extract["inn"])
+        self.assertTrue(b64decode(extract["pdf_base64"]).startswith(b"%PDF-"))
+        self.assertFalse(verified(self.data, "customer", "organization"))
+        self.data["task"]["matches"], _ = rank(self.data, ["Тестирование"], 13000, 4)
+        invite(self.data, "demo-qa")
+        self.assertIn("demo-qa", self.data["offers"])
 
     def test_diagnostic_asks_about_costs_and_accepts_unknown_estimates(self):
         model = Mock(configured=False)
@@ -391,7 +426,7 @@ class PilotTests(unittest.TestCase):
         self.assertEqual("demo", attributes["identity"]["status"])
         self.assertNotIn("experience", attributes)
 
-    def test_invitation_chat_accepts_messages_only_after_acceptance(self):
+    def test_invitation_chat_accepts_messages_before_acceptance(self):
         submit_company_extract(self.data, "1234567890", "example.pdf", b"%PDF-1.7\n")
         self.data["task"]["matches"], _ = rank(self.data, ["Тестирование"], 40000, 7)
         candidate = "demo-qa"
@@ -399,14 +434,17 @@ class PilotTests(unittest.TestCase):
         customer = ("customer", "customer")
         contractor = ("contractor", candidate)
         with self.assertRaises(PilotError):
-            post_message(self.data, candidate, customer, "Проверим детали задачи?")
-        respond(self.data, candidate, "declined")
-        with self.assertRaises(PilotError):
-            post_message(self.data, candidate, contractor, "Готова обсудить.")
-        respond(self.data, candidate, "accepted")
+            post_message(self.data, candidate, ("contractor", "demo-studio"), "Хочу написать в чужой чат.")
         post_message(self.data, candidate, customer, "Проверим детали задачи?")
         post_message(self.data, candidate, contractor, "Готова обсудить.")
-        self.assertEqual(["customer", "contractor"], [
+        with self.assertRaises(PilotError):
+            open_pilot(self.data, candidate)
+        respond(self.data, candidate, "declined")
+        with self.assertRaises(PilotError):
+            post_message(self.data, candidate, contractor, "Обсуждение закрыто.")
+        respond(self.data, candidate, "accepted")
+        post_message(self.data, candidate, customer, "Перейдём к условиям.")
+        self.assertEqual(["customer", "contractor", "customer"], [
             message["role"] for message in self.data["offers"][candidate]["messages"]
         ])
 

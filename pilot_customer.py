@@ -1,18 +1,19 @@
 import re
+from base64 import b64decode
 
 import streamlit as st
 
 from pilot_ai import SKILLS, draft_pilot
 from pilot_diagnostic import EXPENSE_FIELDS, advance, begin, missing_field, sample_conversation
 from pilot_domain import (
-    EGRUL_INVITATION_REQUIRED, EGRUL_UPLOAD_LIMIT_MB, company_extract, invite, open_pilot,
-    require_company_inn, submit_company_extract,
+    DEMO_COMPANY_INN, EGRUL_INVITATION_REQUIRED, EGRUL_UPLOAD_LIMIT_MB, company_extract, create_demo_customer,
+    invitation_chat_closed_reason, invite, open_pilot, require_company_inn, submit_company_extract,
 )
 from pilot_market_ui import market_assessment
-from pilot_matching import rank
+from pilot_matching import candidates, rank
 from pilot_payments import money
 from pilot_trade_ui import chat, trade
-from pilot_widgets import MAX_TEXT, cabinet_link, cabinet_navigation, edit_profile, evidence_list, field, value
+from pilot_widgets import MAX_TEXT, cabinet_link, cabinet_navigation, cabinet_page_key, candidate_portfolio, field, value
 from pilot_yandex import DiagnosticModel, LOCAL_LABEL
 
 
@@ -36,16 +37,13 @@ CUSTOMER_PAGES = (
     ("invitations", "Приглашения"), ("pilots", "Пилоты"),
 )
 EXECUTORS_PAGE = ("executors", "Исполнители")
-DEMO_COMPANY_INN = "1234567890"
 
 
 def registration(view):
     st.title("Регистрация заказчика")
     st.caption("Создайте демо-профиль или заполните данные своей компании.")
     if st.button("Создать демо-профиль компании", type="primary"):
-        edit_profile(view, "customer", {
-            "company": "Кубань Онлайн", "email": "team@example.com", "inn": DEMO_COMPANY_INN,
-        })
+        view.change(create_demo_customer, "Демо-профиль и учебная выписка сохранены. Можно отправлять приглашения.")
     with st.form("customer-registration"):
         company = field("Название компании")
         email = field("Рабочая почта", placeholder="team@example.com")
@@ -68,7 +66,12 @@ def registration(view):
 def company_verification(view):
     st.subheader("Подтверждение компании")
     extract = company_extract(view.data)
-    if extract:
+    if extract and extract.get("demo"):
+        st.info("Учебная выписка добавлена. Приглашения доступны в демо.")
+        st.text(f"Демо-ИНН {extract['inn']}")
+        st.download_button("Скачать учебную выписку", b64decode(extract["pdf_base64"]),
+                           file_name=extract["filename"], mime="application/pdf", on_click="ignore")
+    elif extract:
         st.info("Выписка загружена. Аккаунт компании пока не подтверждён. В демо можно продолжить работу.")
         st.text(f"ИНН {extract['inn']} · {extract['filename']}")
     else:
@@ -223,26 +226,46 @@ def proposals(view):
     if not task["matches"]:
         st.info("Подходящих кандидатов нет. Измените обязательные навыки, бюджет или срок.")
         return
+    directory = candidates(data)
     for offer in task["matches"]:
         candidate = offer["candidate"]
+        profile = directory.get(candidate, offer)
         with st.container(border=True, key=f"match-{candidate}"):
             st.subheader(offer["name"], anchor=False)
             st.text(f"{offer['level']} · {offer['role']}")
             st.caption("Отдельная подзадача" if offer["junior"] else "Основной объём пилота")
             st.text(f"{money(offer['budget'] * 100)} · {offer['days']} дн.")
-            value("Подход", offer["approach"])
-            if offer["required"]:
-                value("Обязательные навыки", ", ".join(offer["required"]))
-            if offer["evidence"]:
-                with st.expander("Почему кандидат подходит", expanded=True):
-                    evidence_list(offer["evidence"])
-            else:
-                st.caption("Совпадение по профилю. Подтверждённых релевантных кейсов пока нет.")
+            if not (fit := profile.get("business_fit")):
+                scope = "отдельную часть задачи" if offer["junior"] else "основную работу по пилоту"
+                fit = (
+                    f"Готов взять {scope}. С похожими работами можно ознакомиться в профиле."
+                    if offer["evidence"] else
+                    f"Готов взять {scope} в указанный срок. Подтверждённых похожих работ пока нет."
+                )
+            value("Почему кандидат подходит", fit)
+            with st.expander(f"Открыть профиль · {offer['name']}"):
+                value("Что предлагает", offer["approach"])
+                if skills := profile.get("skills", offer["required"]):
+                    value("Навыки", ", ".join(skills))
+                candidate_portfolio(profile, data.get("portfolio_projects", {}).get(candidate, []),
+                                    key=f"portfolio-{view.code}-{candidate}")
             if candidate in data["offers"]:
                 st.caption("Приглашение отправлено")
+                if not invitation_chat_closed_reason(data, candidate):
+                    st.button("Написать исполнителю", key=f"message-{candidate}",
+                              on_click=open_invitation, args=(view, candidate))
             elif not data["pilot"] and st.button("Пригласить в закрытую заявку", key=f"invite-{candidate}",
                                                 disabled=not has_extract):
                 view.change(lambda doc: invite(doc, candidate), "Приглашение отправлено.")
+
+
+def invitation_key(view):
+    return f"customer-invitation-{view.code}"
+
+
+def open_invitation(view, candidate):
+    st.session_state[invitation_key(view)] = candidate
+    st.session_state[cabinet_page_key(view, "customer")] = "invitations"
 
 
 def invitations(view):
@@ -253,7 +276,8 @@ def invitations(view):
             cabinet_link(view, "customer", "executors", "Перейти к списку исполнителей")
         return
     selected = st.selectbox("Приглашённый исполнитель", list(data["offers"]),
-                            format_func=lambda key: data["offers"][key]["match"]["name"])
+                            format_func=lambda key: data["offers"][key]["match"]["name"],
+                            key=invitation_key(view))
     offer = data["offers"][selected]
     st.caption({"accepted": "Исполнитель принял приглашение", "declined": "Исполнитель отклонил приглашение",
                 "": "Ожидает ответа исполнителя"}[offer["reply"]])
