@@ -4,7 +4,7 @@ from base64 import b64decode
 import streamlit as st
 
 from pilot_ai import SKILLS, draft_pilot
-from pilot_diagnostic import EXPENSE_FIELDS, advance, begin, missing_field, sample_conversation
+from pilot_diagnostic import EXPENSE_FIELDS, advance, begin, missing_field
 from pilot_domain import (
     DEMO_COMPANY_INN, EGRUL_INVITATION_REQUIRED, EGRUL_UPLOAD_LIMIT_MB, company_extract, create_demo_customer,
     invitation_chat_closed_reason, invite, open_pilot, require_company_inn, submit_company_extract,
@@ -17,16 +17,7 @@ from pilot_widgets import MAX_TEXT, cabinet_link, cabinet_navigation, cabinet_pa
 from pilot_yandex import DiagnosticModel, LOCAL_LABEL
 
 
-EXAMPLE = {
-    "problem": "Теряем 15% пользователей при переходе из каталога на сайт партнёра.",
-    "process": "Пользователь нажимает кнопку в каталоге и переходит по ссылке на сайт партнёра.",
-    "baseline": "15% переходов заканчиваются без открытия страницы за последние 14 дней.",
-    "time_spent": "около 6 часов в неделю",
-    "money_spent": "около 5 000 ₽ в неделю",
-    "goal": "Сократить долю переходов без открытия страницы до 5% за 14 дней.",
-    "data": "Обезличенные события кликов и ответы сервера для 20 тестовых переходов.",
-    "independent": True,
-}
+DEMO_PROBLEM = "Бизнес много денег тратит на колл-центр"
 
 DRAFT_FIELDS = {
     "scope": "Объём работ", "baseline": "Исходная метрика", "goal": "Желаемый результат",
@@ -126,18 +117,18 @@ def diagnostic_chat(view, task):
         for message in messages:
             with st.chat_message(message["role"]):
                 st.text(message["content"], width="stretch")
-    if submitted := st.chat_input("Сообщение AI-диагносту", max_chars=MAX_TEXT, key="task-diagnostic-chat"):
-        if message := submitted.strip():
-            with st.spinner("Диагност отвечает…"):
-                updated = advance(diagnostic, message, model)
-            save_diagnostic(view, updated, create_draft=not task.get("draft") and missing_field(updated["answers"]) is None)
+    submitted = st.chat_input("Сообщение AI-диагносту", max_chars=MAX_TEXT, key="task-diagnostic-chat")
     with st.container(key="diagnostic-tools", horizontal=True, horizontal_alignment="distribute",
                       vertical_alignment="center"):
         st.caption(source)
         if not task.get("diagnostic") and not task.get("draft") and st.button("Подставить демо-пример задачи"):
-            save_diagnostic(view, sample_conversation(EXAMPLE), create_draft=True)
+            submitted = DEMO_PROBLEM
         elif len(messages) > 1 and st.button("Начать новый диалог"):
             save_diagnostic(view, begin())
+    if submitted and (message := submitted.strip()):
+        with st.spinner("Диагност отвечает…"):
+            updated = advance(diagnostic, message, model)
+        save_diagnostic(view, updated, create_draft=not task.get("draft") and missing_field(updated["answers"]) is None)
     if not answers.get("problem"):
         return
     if task.get("answers") == answers and task.get("draft_suggestions", {}) == diagnostic.get("suggestions", {}):
@@ -301,8 +292,11 @@ def customer_workflow(view):
             with st.container(key="diagnostic-page"):
                 task_editor(view)
             return
-        st.title("Кабинет заказчика")
-        st.text(profile["company"])
+        if section in {"invitations", "pilots"}:
+            st.title(dict(CUSTOMER_PAGES)[section])
+        else:
+            st.title("Кабинет заказчика")
+            st.text(profile["company"])
         if section == "profile":
             st.caption(profile["email"])
             company_verification(view)

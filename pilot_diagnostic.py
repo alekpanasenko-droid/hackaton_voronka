@@ -152,16 +152,6 @@ def begin(answers=None):
     return {"answers": answers, "messages": [entry("assistant", question)], "source": ""}
 
 
-def sample_conversation(answers):
-    description = "\n".join(answers[field] for field in FACT_FIELDS if answers.get(field))
-    if answers.get("independent"):
-        description += "\nПроверку переходов можно выделить в отдельную подзадачу."
-    conversation = begin()
-    conversation["messages"].extend([entry("user", description), entry("assistant", READY)])
-    conversation["answers"] = answers.copy()
-    return conversation
-
-
 def next_question(answers):
     field = missing_field(answers)
     if field == "costs":
